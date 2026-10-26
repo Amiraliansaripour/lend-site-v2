@@ -6,10 +6,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
-COPY package.json ./
+COPY package.json .npmrc ./
 # package-lock.json is generated on Windows and only records Windows optional
 # natives. Installing from package.json on Alpine so Linux/musl packages
 # (lightningcss, @parcel/watcher, @swc/core, @next/swc, …) are resolved here.
+# .npmrc points npm at registry.npmmirror.com (registry.npmjs.org often times out).
 RUN npm install --ignore-scripts \
  && node -e "require('@parcel/watcher'); require('lightningcss')"
 
