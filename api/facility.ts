@@ -253,27 +253,37 @@ export async function sayadInquiry(sayadId: string): Promise<SayadInquiryResult>
   );
 
   const payload = data?.data;
+  const failedExplicitly =
+    data?.isSuccess === false ||
+    payload?.success === false ||
+    payload?.status === 'FAILED' ||
+    !resp.ok;
+
   const success =
+    !failedExplicitly &&
     data?.isSuccess === true &&
     payload != null &&
-    payload.success !== false &&
-    payload.status !== 'FAILED' &&
-    (payload.success === true || payload.status === 'DONE' || !payload.error);
+    (payload.success === true || payload.status === 'DONE');
+
+  // Prefer nested Finotech fields — they carry the actionable cheque message
+  const detailMessage =
+    (typeof payload?.message === 'string' && payload.message.trim()) ||
+    (typeof payload?.error === 'string' && payload.error.trim()) ||
+    (typeof data?.message === 'string' && data.message.trim()) ||
+    '';
 
   if (success) {
     return {
       ok: true,
       data: payload ?? {},
-      message: data?.message || payload?.message || 'استعلام با موفقیت انجام شد',
+      message: detailMessage || 'استعلام با موفقیت انجام شد',
     };
   }
 
   return {
     ok: false,
     message:
-      data?.message ||
-      payload?.message ||
-      payload?.error ||
+      detailMessage ||
       (!resp.ok ? `استعلام ناموفق (${resp.status})` : 'استعلام چک صیادی ناموفق بود'),
     data: payload,
   };

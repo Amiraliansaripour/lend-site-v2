@@ -123,11 +123,9 @@ export const useGetPaymentToken = () => {
 };
 
 export const useRegisterCheque = () => {
-  return useMutation<APIResult<unknown>, Error, RegisterChequeData>({
+  return useMutation({
     mutationKey: mutationKeys.requests.registerCheque(),
-    mutationFn: (data: RegisterChequeData) => {
-      return registerCheque(data);
-    },
+    mutationFn: (data: RegisterChequeData) => registerCheque(data),
   });
 };
 

@@ -249,8 +249,8 @@ export function ProformaInvoice({
               </div>
             )}
 
-            <div className='p-4 bg-blue-50 border border-blue-200 rounded-lg'>
-              <p className='text-sm text-gray-700'>
+            <div className='rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/30 dark:bg-blue-950/50'>
+              <p className='text-sm leading-7 text-blue-950 dark:text-blue-50'>
                 فاکتور بارگذاری شده میبایست سربرگ دار و دارای مهر رسمی فروشگاه باشد. همچنین درج نام
                 و نام خانوادگی خریدار، کد ملی خریدار، تاریخ صدور فاکتور، شماره فاکتور و مبلغ دقیق
                 خرید به صورت کاملا واضح و خوانا ضروری میباشد.

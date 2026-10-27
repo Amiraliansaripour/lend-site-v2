@@ -11,6 +11,7 @@ import {
   sayadInquiry,
   type SayadInquiryData,
 } from '@/api/facility';
+import { registerCheque } from '@/api/request';
 import { toast } from 'sonner';
 import {
   Upload,
@@ -22,9 +23,10 @@ import {
   ChevronUp,
   CheckCircle2,
   XCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useRegisterCheque, useChangeRequestState } from '@/mutations/request';
+import { useChangeRequestState } from '@/mutations/request';
 import { ALLOWED_IMAGE_ACCEPT, isAllowedImageFile, previewImageToSrc } from '@/lib/image-file';
 import { getShopImageUrl } from '@/lib/shop-utils';
 import type { RequestPreviewData } from '@/api/request';
@@ -62,6 +64,7 @@ interface UploadProgress {
 }
 
 type InquiryStatus = 'idle' | 'loading' | 'success' | 'error';
+type RegisterStatus = 'idle' | 'loading' | 'success' | 'error' | 'alreadyRegistered';
 
 type ChequeSlot = {
   sayadId: string;
@@ -72,6 +75,8 @@ type ChequeSlot = {
   inquiryStatus: InquiryStatus;
   inquiryMessage?: string;
   inquiryData?: SayadInquiryData;
+  registerStatus: RegisterStatus;
+  registerMessage?: string;
 };
 
 const STATIC_ATTACHMENT_TYPES = {
@@ -97,7 +102,7 @@ function attachmentIdFromFilePath(filePath?: string | null): string | undefined 
 }
 
 function createEmptyCheque(): ChequeSlot {
-  return { sayadId: '', inquiryStatus: 'idle' };
+  return { sayadId: '', inquiryStatus: 'idle', registerStatus: 'idle' };
 }
 
 function buildChequeSlots(count: number, previous: ChequeSlot[] = []): ChequeSlot[] {
@@ -129,12 +134,16 @@ const GenericFileUpload = ({
   return (
     <div className='space-y-2'>
       <Label>{label}</Label>
-      <p className='text-xs text-blue-600 mb-2'>پسوندهای مجاز: jpg, jpeg, png (حداکثر 3 مگابایت)</p>
+      <p className='mb-2 text-xs text-blue-700 dark:text-blue-300'>
+        پسوندهای مجاز: jpg, jpeg, png (حداکثر 3 مگابایت)
+      </p>
       <div
         className={cn(
-          'relative border-2 border-dashed rounded-lg p-4 text-center transition-colors',
-          uploadedFile ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-gray-400',
-          disabled && 'opacity-60 pointer-events-none',
+          'relative rounded-lg border-2 border-dashed p-4 text-center transition-colors',
+          uploadedFile
+            ? 'border-green-500 bg-green-50 dark:border-green-500/60 dark:bg-green-950/40'
+            : 'border-border hover:border-muted-foreground/40',
+          disabled && 'pointer-events-none opacity-60',
         )}
         onDragOver={e => e.preventDefault()}
         onDrop={onDrop}
@@ -146,14 +155,14 @@ const GenericFileUpload = ({
           onChange={onFileSelect}
           disabled={disabled}
           className={cn(
-            'absolute inset-0 w-full h-full opacity-0 cursor-pointer',
+            'absolute inset-0 h-full w-full cursor-pointer opacity-0',
             uploadedFile && 'pointer-events-none',
           )}
         />
 
         {uploadedFile ? (
           <div className='relative z-10 space-y-2'>
-            <div className='relative w-full h-32'>
+            <div className='relative h-32 w-full'>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={uploadedFile.preview}
@@ -161,24 +170,28 @@ const GenericFileUpload = ({
                 className='h-32 w-full rounded object-contain'
               />
             </div>
-            <p className='text-xs text-gray-600 truncate'>
+            <p className='truncate text-xs text-muted-foreground'>
               {uploadedFile.file?.name || (uploadedFile.isExisting ? 'فایل موجود' : '')}
             </p>
             <div className='flex items-center justify-center gap-2'>
               {uploadProgress?.status === 'uploading' && (
                 <>
-                  <Loader2 className='w-4 h-4 text-blue-600 animate-spin' />
-                  <span className='text-sm text-blue-600'>{uploadProgress.message}</span>
+                  <Loader2 className='h-4 w-4 animate-spin text-blue-600 dark:text-blue-400' />
+                  <span className='text-sm text-blue-700 dark:text-blue-300'>
+                    {uploadProgress.message}
+                  </span>
                 </>
               )}
               {uploadProgress?.status === 'success' && (
                 <>
-                  <FileCheck className='w-4 h-4 text-green-600' />
-                  <span className='text-sm text-green-600'>آپلود موفق</span>
+                  <FileCheck className='h-4 w-4 text-green-600 dark:text-green-400' />
+                  <span className='text-sm text-green-700 dark:text-green-300'>آپلود موفق</span>
                 </>
               )}
               {uploadProgress?.status === 'error' && (
-                <span className='text-sm text-red-600'>{uploadProgress.message}</span>
+                <span className='text-sm text-red-700 dark:text-red-300'>
+                  {uploadProgress.message}
+                </span>
               )}
             </div>
             <Button
@@ -193,20 +206,160 @@ const GenericFileUpload = ({
               className='mt-2'
               disabled={disabled}
             >
-              <X className='w-4 h-4 mr-1' />
+              <X className='mr-1 h-4 w-4' />
               حذف
             </Button>
           </div>
         ) : (
           <div className='py-4'>
-            <Upload className='w-8 h-8 mx-auto mb-2 text-gray-400' />
-            <p className='text-sm text-gray-600'>کلیک کنید یا فایل را بکشید</p>
+            <Upload className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
+            <p className='text-sm text-muted-foreground'>کلیک کنید یا فایل را بکشید</p>
           </div>
         )}
       </div>
     </div>
   );
 };
+
+function ChequeInquiryBanner({
+  status,
+  message,
+  data,
+  chequeLabel,
+  onRetry,
+  retryDisabled,
+}: {
+  status: InquiryStatus;
+  message?: string;
+  data?: SayadInquiryData;
+  chequeLabel: string;
+  onRetry?: () => void;
+  retryDisabled?: boolean;
+}) {
+  if (status === 'idle') return null;
+
+  if (status === 'loading') {
+    return (
+      <div className='flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 text-sm text-blue-900 dark:border-blue-400/30 dark:bg-blue-950/50 dark:text-blue-50'>
+        <Loader2 className='h-4 w-4 shrink-0 animate-spin' />
+        در حال استعلام {chequeLabel}...
+      </div>
+    );
+  }
+
+  if (status === 'success') {
+    return (
+      <div className='space-y-2 rounded-lg border border-green-300 bg-green-50 p-3 dark:border-green-500/40 dark:bg-green-950/45'>
+        <div className='flex items-center gap-2 text-sm font-medium text-green-800 dark:text-green-200'>
+          <CheckCircle2 className='h-4 w-4 shrink-0' />
+          استعلام {chequeLabel} پذیرفته شد
+        </div>
+        {message ? (
+          <p className='text-sm leading-6 text-green-900 dark:text-green-100'>{message}</p>
+        ) : null}
+        {(data?.name || data?.iban || data?.mediaTypeDescription) && (
+          <div className='space-y-1 border-t border-green-200/80 pt-2 text-sm text-green-950 dark:border-green-500/25 dark:text-green-50'>
+            {data.name ? (
+              <p>
+                نام صاحب حساب: <strong>{data.name}</strong>
+              </p>
+            ) : null}
+            {data.iban ? (
+              <p>
+                شبا: <strong dir='ltr'>{data.iban}</strong>
+              </p>
+            ) : null}
+            {data.mediaTypeDescription ? <p>{data.mediaTypeDescription}</p> : null}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className='space-y-3 rounded-lg border border-red-300 bg-red-50 p-3 dark:border-red-400/45 dark:bg-red-950/55'>
+      <div className='flex items-start justify-between gap-3'>
+        <div className='space-y-1'>
+          <div className='flex items-center gap-2 text-sm font-medium text-red-800 dark:text-red-200'>
+            <XCircle className='h-4 w-4 shrink-0' />
+            استعلام {chequeLabel} رد شد
+          </div>
+          <p className='text-sm leading-6 text-red-900 dark:text-red-50'>
+            {message || 'استعلام چک صیادی ناموفق بود'}
+          </p>
+        </div>
+        {onRetry ? (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='shrink-0 border-red-300 text-red-800 hover:bg-red-100 dark:border-red-400/40 dark:text-red-100 dark:hover:bg-red-900/40'
+            onClick={onRetry}
+            disabled={retryDisabled}
+          >
+            استعلام مجدد
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function ChequeRegisterBanner({
+  status,
+  message,
+  chequeLabel,
+}: {
+  status: RegisterStatus;
+  message?: string;
+  chequeLabel: string;
+}) {
+  if (status === 'idle') return null;
+
+  if (status === 'loading') {
+    return (
+      <div className='flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 text-sm text-blue-900 dark:border-blue-400/30 dark:bg-blue-950/50 dark:text-blue-50'>
+        <Loader2 className='h-4 w-4 shrink-0 animate-spin' />
+        در حال ثبت {chequeLabel}...
+      </div>
+    );
+  }
+
+  if (status === 'alreadyRegistered') {
+    return (
+      <div className='space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-950/45'>
+        <div className='flex items-center gap-2 text-sm font-medium text-amber-900 dark:text-amber-100'>
+          <AlertTriangle className='h-4 w-4 shrink-0' />
+          {chequeLabel} قبلاً ثبت شده است
+        </div>
+        <p className='text-sm leading-6 text-amber-950 dark:text-amber-50'>
+          {message || 'این چک قبلا ثبت شده است'}
+        </p>
+      </div>
+    );
+  }
+
+  if (status === 'success') {
+    return (
+      <div className='flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-3 text-sm text-green-900 dark:border-green-500/40 dark:bg-green-950/45 dark:text-green-100'>
+        <CheckCircle2 className='h-4 w-4 shrink-0' />
+        {message || `ثبت ${chequeLabel} با موفقیت انجام شد`}
+      </div>
+    );
+  }
+
+  return (
+    <div className='space-y-1 rounded-lg border border-red-300 bg-red-50 p-3 dark:border-red-400/45 dark:bg-red-950/55'>
+      <div className='flex items-center gap-2 text-sm font-medium text-red-800 dark:text-red-200'>
+        <XCircle className='h-4 w-4 shrink-0' />
+        ثبت {chequeLabel} ناموفق بود
+      </div>
+      <p className='text-sm leading-6 text-red-900 dark:text-red-50'>
+        {message || 'خطا در ثبت چک صیادی'}
+      </p>
+    </div>
+  );
+}
 
 export function ChequeRegistration({
   requestId,
@@ -220,7 +373,6 @@ export function ChequeRegistration({
   isReadOnly = false,
   previewData,
 }: ChequeRegistrationProps) {
-  const registerChequeMutation = useRegisterCheque();
   const changeRequestStateMutation = useChangeRequestState();
 
   const requiresCheque = guarantees.includes('چک');
@@ -235,12 +387,15 @@ export function ChequeRegistration({
   const [showHelpText, setShowHelpText] = useState(false);
   const [hasHydratedPreview, setHasHydratedPreview] = useState(false);
   const [isInquiring, setIsInquiring] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const [accordionStates, setAccordionStates] = useState({
     cheque: true,
-    salaryDeduction: false,
-    promissoryNote: false,
+    // Keep salary/promissory open so users don't miss required collateral uploads
+    salaryDeduction: true,
+    promissoryNote: true,
   });
+  const chequeSlotRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const chequeFrontRefs = useRef<Array<HTMLInputElement | null>>([]);
   const chequeBackRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -343,6 +498,17 @@ export function ChequeRegistration({
     setCheques(prev => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   }, []);
 
+  const resetChequeVerification = (index: number, extra: Partial<ChequeSlot> = {}) => {
+    updateCheque(index, {
+      inquiryStatus: 'idle',
+      inquiryMessage: undefined,
+      inquiryData: undefined,
+      registerStatus: 'idle',
+      registerMessage: undefined,
+      ...extra,
+    });
+  };
+
   const handleSayadChange = (index: number, raw: string) => {
     let input = raw.replace(/\D/g, '');
 
@@ -355,12 +521,7 @@ export function ChequeRegistration({
       toast.info(`چک ${index + 1}: باقی‌مانده ${16 - input.length} رقم`);
     }
 
-    updateCheque(index, {
-      sayadId: input,
-      inquiryStatus: 'idle',
-      inquiryMessage: undefined,
-      inquiryData: undefined,
-    });
+    resetChequeVerification(index, { sayadId: input });
   };
 
   const uploadChequeSide = useCallback(async (index: number, side: ChequeSide, file: File) => {
@@ -376,6 +537,8 @@ export function ChequeRegistration({
               inquiryStatus: 'idle',
               inquiryMessage: undefined,
               inquiryData: undefined,
+              registerStatus: 'idle',
+              registerMessage: undefined,
             }
           : item,
       ),
@@ -440,6 +603,8 @@ export function ChequeRegistration({
                   inquiryStatus: 'idle',
                   inquiryMessage: undefined,
                   inquiryData: undefined,
+                  registerStatus: 'idle',
+                  registerMessage: undefined,
                 }
               : item,
           ),
@@ -470,7 +635,14 @@ export function ChequeRegistration({
       setCheques(prev =>
         prev.map((item, i) => {
           if (i !== index) return item;
-          const next = { ...item, inquiryStatus: 'idle' as InquiryStatus };
+          const next: ChequeSlot = {
+            ...item,
+            inquiryStatus: 'idle',
+            inquiryMessage: undefined,
+            inquiryData: undefined,
+            registerStatus: 'idle',
+            registerMessage: undefined,
+          };
           if (side === 'front') {
             delete next.front;
             delete next.frontProgress;
@@ -725,6 +897,67 @@ export function ChequeRegistration({
     return true;
   };
 
+  const applyInquiryResult = (index: number, result: Awaited<ReturnType<typeof sayadInquiry>>) => {
+    setCheques(prev =>
+      prev.map((item, i) => {
+        if (i !== index) return item;
+        if (result.ok) {
+          return {
+            ...item,
+            inquiryStatus: 'success' as InquiryStatus,
+            inquiryMessage: result.message || 'استعلام با موفقیت انجام شد',
+            inquiryData: result.data,
+            registerStatus: 'idle' as RegisterStatus,
+            registerMessage: undefined,
+          };
+        }
+        return {
+          ...item,
+          inquiryStatus: 'error' as InquiryStatus,
+          inquiryMessage: result.message,
+          inquiryData: result.data,
+          registerStatus: 'idle' as RegisterStatus,
+          registerMessage: undefined,
+        };
+      }),
+    );
+  };
+
+  const inquireSingleCheque = async (index: number): Promise<boolean> => {
+    const cheque = cheques[index];
+    if (!cheque || cheque.sayadId.length !== 16) {
+      toast.error(`چک ${index + 1}: شناسه یکتای صیادی باید 16 رقم باشد`);
+      return false;
+    }
+
+    setIsInquiring(true);
+    setCheques(prev =>
+      prev.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              inquiryStatus: 'loading' as InquiryStatus,
+              inquiryMessage: 'در حال استعلام...',
+              inquiryData: undefined,
+            }
+          : item,
+      ),
+    );
+
+    const result = await sayadInquiry(cheque.sayadId);
+    applyInquiryResult(index, result);
+    setIsInquiring(false);
+
+    if (!result.ok) {
+      toast.error(`چک ${index + 1}: ${result.message}`);
+      chequeSlotRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+
+    toast.success(`چک ${index + 1}: استعلام پذیرفته شد`);
+    return true;
+  };
+
   const runSayadInquiries = async (): Promise<boolean> => {
     setIsInquiring(true);
 
@@ -733,97 +966,185 @@ export function ChequeRegistration({
         ...item,
         inquiryStatus: 'loading' as InquiryStatus,
         inquiryMessage: 'در حال استعلام...',
+        inquiryData: undefined,
+        registerStatus: 'idle' as RegisterStatus,
+        registerMessage: undefined,
       })),
     );
 
-    const results = await Promise.all(
-      cheques.map(async (cheque, index) => {
-        const result = await sayadInquiry(cheque.sayadId);
-        return { index, result };
-      }),
-    );
+    // Sequential inquiries keep UI status readable per cheque when count > 1
+    const results: Array<{ index: number; result: Awaited<ReturnType<typeof sayadInquiry>> }> = [];
 
-    let allOk = true;
-
-    for (const { index, result } of results) {
-      if (!result.ok) {
-        allOk = false;
-        toast.error(`چک ${index + 1}: ${result.message}`);
-      }
+    for (let index = 0; index < cheques.length; index++) {
+      const cheque = cheques[index];
+      const result = await sayadInquiry(cheque.sayadId);
+      results.push({ index, result });
+      applyInquiryResult(index, result);
     }
 
-    setCheques(prev =>
-      prev.map((item, index) => {
-        const match = results.find(r => r.index === index);
-        if (!match) return item;
-        const { result } = match;
-        if (result.ok) {
-          return {
-            ...item,
-            inquiryStatus: 'success' as InquiryStatus,
-            inquiryMessage: result.message || 'استعلام با موفقیت انجام شد',
-            inquiryData: result.data,
-          };
-        }
-        return {
-          ...item,
-          inquiryStatus: 'error' as InquiryStatus,
-          inquiryMessage: result.message,
-          inquiryData: result.data,
-        };
-      }),
-    );
     setIsInquiring(false);
 
-    if (!allOk) {
-      toast.error('تا زمانی که استعلام همه چک‌ها موفق نباشد، امکان ادامه وجود ندارد');
+    const failed = results.filter(r => !r.result.ok);
+    if (failed.length > 0) {
+      const firstFailed = failed[0];
+      toast.error(
+        failed.length === 1
+          ? `چک ${firstFailed.index + 1}: ${firstFailed.result.message}`
+          : `${failed.length} چک استعلام ناموفق داشت. جزئیات زیر هر چک نمایش داده شده است.`,
+      );
+      chequeSlotRefs.current[firstFailed.index]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
       return false;
     }
 
-    toast.success('استعلام همه چک‌های صیادی با موفقیت انجام شد');
+    toast.success(
+      cheques.length > 1
+        ? `استعلام هر ${cheques.length} چک صیادی با موفقیت انجام شد`
+        : 'استعلام چک صیادی با موفقیت انجام شد',
+    );
     return true;
   };
 
-  const registerAndContinue = (formPayload: ChequeFormData) => {
-    const chequeItems = cheques.map(c => ({
-      sayadId: c.sayadId,
-      attachmentId: c.front!.id!,
-      attachmentBackId: c.back!.id!,
-    }));
+  const allInquiriesPassed =
+    requiresCheque && cheques.length > 0 && cheques.every(c => c.inquiryStatus === 'success');
 
-    const payload = {
-      sayadId: chequeItems[0]?.sayadId || null,
+  const finishStep = (formPayload: ChequeFormData) => {
+    changeRequestStateMutation.mutate(
+      { id: requestId, requestState: 7 },
+      {
+        onSuccess: () => {
+          toast.success('اطلاعات با موفقیت ثبت شد');
+          onNext?.(formPayload);
+        },
+        onError: () => {
+          toast.error('خطا در تغییر وضعیت درخواست');
+        },
+      },
+    );
+  };
+
+  /** Register each cheque separately via POST /Cheque/Chequeregister */
+  const registerChequesAndContinue = async (formPayload: ChequeFormData) => {
+    setIsRegistering(true);
+
+    if (requiresCheque) {
+      setCheques(prev =>
+        prev.map(item => ({
+          ...item,
+          registerStatus: 'loading' as RegisterStatus,
+          registerMessage: 'در حال ثبت...',
+        })),
+      );
+
+      let hardFailureIndex: number | null = null;
+      let alreadyCount = 0;
+
+      for (let index = 0; index < cheques.length; index++) {
+        const cheque = cheques[index];
+        const isLast = index === cheques.length - 1;
+
+        const outcome = await registerCheque({
+          isActive: true,
+          sayadId: cheque.sayadId,
+          requestId,
+          attachmentId: cheque.front?.id || null,
+          attachmentBackId: cheque.back?.id || null,
+          // Attach collateral docs once on the last cheque payload
+          attachmentPromissoryId: isLast ? staticFiles.promissoryImage?.id || null : null,
+          attachmentDeductionSalaryId: isLast ? staticFiles.salaryDeductionImage?.id || null : null,
+        });
+
+        if (outcome.ok && outcome.alreadyRegistered) {
+          alreadyCount += 1;
+          setCheques(prev =>
+            prev.map((item, i) =>
+              i === index
+                ? {
+                    ...item,
+                    registerStatus: 'alreadyRegistered' as RegisterStatus,
+                    registerMessage: outcome.message,
+                  }
+                : item,
+            ),
+          );
+          continue;
+        }
+
+        if (outcome.ok) {
+          setCheques(prev =>
+            prev.map((item, i) =>
+              i === index
+                ? {
+                    ...item,
+                    registerStatus: 'success' as RegisterStatus,
+                    registerMessage: outcome.message || 'ثبت با موفقیت انجام شد',
+                  }
+                : item,
+            ),
+          );
+          continue;
+        }
+
+        hardFailureIndex = index;
+        setCheques(prev =>
+          prev.map((item, i) =>
+            i === index
+              ? {
+                  ...item,
+                  registerStatus: 'error' as RegisterStatus,
+                  registerMessage: outcome.message,
+                }
+              : i > index
+                ? {
+                    ...item,
+                    registerStatus: 'idle' as RegisterStatus,
+                    registerMessage: undefined,
+                  }
+                : item,
+          ),
+        );
+        toast.error(`چک ${index + 1}: ${outcome.message}`);
+        chequeSlotRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      }
+
+      setIsRegistering(false);
+
+      if (hardFailureIndex !== null) return;
+
+      if (alreadyCount > 0) {
+        toast.message(
+          alreadyCount === 1
+            ? 'یکی از چک‌ها قبلاً ثبت شده بود'
+            : `${alreadyCount} چک قبلاً ثبت شده بودند`,
+        );
+      }
+
+      finishStep(formPayload);
+      return;
+    }
+
+    // No cheque — register collateral attachments only
+    const outcome = await registerCheque({
+      isActive: true,
+      sayadId: null,
       requestId,
-      attachmentId: chequeItems[0]?.attachmentId || null,
-      attachmentBackId: chequeItems[0]?.attachmentBackId || null,
+      attachmentId: null,
+      attachmentBackId: null,
       attachmentPromissoryId: staticFiles.promissoryImage?.id || null,
       attachmentDeductionSalaryId: staticFiles.salaryDeductionImage?.id || null,
-      ...(chequeItems.length > 0 ? { cheques: chequeItems } : {}),
-    };
-
-    registerChequeMutation.mutate(payload, {
-      onSuccess: result => {
-        if (result.isSuccess) {
-          changeRequestStateMutation.mutate(
-            { id: requestId, requestState: 7 },
-            {
-              onSuccess: () => {
-                toast.success('اطلاعات با موفقیت ثبت شد');
-                onNext?.(formPayload);
-              },
-              onError: () => {
-                toast.error('خطا در تغییر وضعیت درخواست');
-              },
-            },
-          );
-        } else {
-          toast.error(result.message || 'خطا در ثبت اطلاعات');
-        }
-      },
-      onError: () => {
-        toast.error('خطا در ثبت اطلاعات');
-      },
     });
+
+    setIsRegistering(false);
+
+    if (!outcome.ok) {
+      toast.error(outcome.message);
+      return;
+    }
+
+    finishStep(formPayload);
   };
 
   const onFormSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -837,100 +1158,143 @@ export function ChequeRegistration({
       sayadIds: cheques.map(c => c.sayadId),
     };
 
-    if (requiresCheque) {
-      const onlyExistingCheques = cheques.every(c => c.front?.isExisting && c.back?.isExisting);
-      const sayadUnchanged =
-        cheques.length === 1 &&
-        cheques[0].sayadId === (previewData?.chequeSayadId || '') &&
-        !!previewData?.chequeId;
-
-      const staticUnchanged =
-        (!guarantees.includes('سفته') || !!staticFiles.promissoryImage?.isExisting) &&
-        (!guarantees.includes('کسر از حقوق') || !!staticFiles.salaryDeductionImage?.isExisting);
-
-      // Marketing: CTA is استعلام — every submit must re-inquire all cheques
-      const inquired = await runSayadInquiries();
-      if (!inquired) return;
-
-      if (onlyExistingCheques && sayadUnchanged && staticUnchanged && previewData?.chequeId) {
-        onNext?.(formPayload);
-        return;
-      }
-
-      registerAndContinue(formPayload);
+    if (requiresCheque && !allInquiriesPassed) {
+      // Phase 1: only SayadInquiry — do not register yet
+      await runSayadInquiries();
       return;
     }
 
-    // No cheque — only promissory / salary deduction
-    const staticKeys: StaticFileKey[] = [];
-    if (guarantees.includes('کسر از حقوق')) staticKeys.push('salaryDeductionImage');
-    if (guarantees.includes('سفته')) staticKeys.push('promissoryImage');
+    // Phase 2 (or no-cheque path): register then continue
+    const onlyExistingCheques =
+      requiresCheque &&
+      cheques.every(c => c.front?.isExisting && c.back?.isExisting) &&
+      cheques.length === 1 &&
+      cheques[0].sayadId === (previewData?.chequeSayadId || '') &&
+      !!previewData?.chequeId;
 
-    const onlyExisting =
-      staticKeys.length > 0 && staticKeys.every(key => staticFiles[key]?.isExisting);
+    const staticUnchanged =
+      (!guarantees.includes('سفته') || !!staticFiles.promissoryImage?.isExisting) &&
+      (!guarantees.includes('کسر از حقوق') || !!staticFiles.salaryDeductionImage?.isExisting);
 
-    if (onlyExisting && previewData?.chequeId) {
+    if (onlyExistingCheques && staticUnchanged && previewData?.chequeId) {
       onNext?.(formPayload);
       return;
     }
 
-    registerAndContinue(formPayload);
+    if (!requiresCheque) {
+      const staticKeys: StaticFileKey[] = [];
+      if (guarantees.includes('کسر از حقوق')) staticKeys.push('salaryDeductionImage');
+      if (guarantees.includes('سفته')) staticKeys.push('promissoryImage');
+      const onlyExisting =
+        staticKeys.length > 0 && staticKeys.every(key => staticFiles[key]?.isExisting);
+      if (onlyExisting && previewData?.chequeId) {
+        onNext?.(formPayload);
+        return;
+      }
+    }
+
+    await registerChequesAndContinue(formPayload);
   };
 
-  const isBusy =
-    isInquiring || registerChequeMutation.isPending || changeRequestStateMutation.isPending;
+  const isBusy = isInquiring || isRegistering || changeRequestStateMutation.isPending;
+
+  const inquirySuccessCount = cheques.filter(c => c.inquiryStatus === 'success').length;
+  const inquiryErrorCount = cheques.filter(c => c.inquiryStatus === 'error').length;
+  const salaryReady =
+    !guarantees.includes('کسر از حقوق') ||
+    staticProgress.salaryDeductionImage?.status === 'success';
+  const promissoryReady =
+    !guarantees.includes('سفته') || staticProgress.promissoryImage?.status === 'success';
 
   const submitLabel = (() => {
     if (isBusy) {
       if (isInquiring) return 'در حال استعلام...';
+      if (isRegistering) return 'در حال ثبت چک‌ها...';
       return 'در حال ثبت...';
     }
-    if (isEditMode) return 'ویرایش';
-    if (requiresCheque) return 'استعلام چک صیادی';
+    if (isEditMode && (!requiresCheque || allInquiriesPassed)) return 'ویرایش';
+    if (requiresCheque && !allInquiriesPassed) {
+      return resolvedChequeCount > 1 ? 'استعلام همه چک‌های صیادی' : 'استعلام چک صیادی';
+    }
     return 'مرحله بعد';
   })();
 
+  const chequeLabel = (index: number) => (resolvedChequeCount > 1 ? `چک ${index + 1}` : 'چک صیادی');
+
   return (
     <form onSubmit={e => void onFormSubmit(e)} className='space-y-6'>
+      {(requiresCheque || guarantees.includes('کسر از حقوق') || guarantees.includes('سفته')) && (
+        <div className='rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground dark:bg-muted/20'>
+          <p className='font-medium'>وثایق موردنیاز این مرحله</p>
+          <ul className='mt-2 flex flex-wrap gap-2'>
+            {requiresCheque ? (
+              <li className='rounded-full border border-border bg-background px-3 py-1 text-xs'>
+                چک صیادی ({resolvedChequeCount} عدد)
+                {inquirySuccessCount + inquiryErrorCount > 0
+                  ? ` — ${inquirySuccessCount} موفق / ${inquiryErrorCount} ناموفق`
+                  : ''}
+              </li>
+            ) : null}
+            {guarantees.includes('کسر از حقوق') ? (
+              <li className='rounded-full border border-border bg-background px-3 py-1 text-xs'>
+                کسر از حقوق {salaryReady ? '✓' : ''}
+              </li>
+            ) : null}
+            {guarantees.includes('سفته') ? (
+              <li className='rounded-full border border-border bg-background px-3 py-1 text-xs'>
+                سفته {promissoryReady ? '✓' : ''}
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      )}
+
       {requiresCheque && (
         <Card>
           <CardHeader
-            className='cursor-pointer hover:bg-gray-50'
+            className='cursor-pointer hover:bg-muted/50'
             onClick={() => toggleAccordion('cheque')}
           >
-            <div className='flex items-center justify-between'>
+            <div className='flex items-center justify-between gap-3'>
               <div>
                 <CardTitle>ثبت چک صیادی</CardTitle>
-                <p className='text-sm text-muted-foreground mt-1'>
+                <p className='mt-1 text-sm text-muted-foreground'>
                   تعداد چک موردنیاز بر اساس طرح: {resolvedChequeCount}
+                  {resolvedChequeCount > 1 ? ' — برای هر چک شناسه و تصاویر جداگانه وارد کنید' : ''}
                 </p>
               </div>
               {accordionStates.cheque ? (
-                <ChevronUp className='w-5 h-5' />
+                <ChevronUp className='h-5 w-5 shrink-0' />
               ) : (
-                <ChevronDown className='w-5 h-5' />
+                <ChevronDown className='h-5 w-5 shrink-0' />
               )}
             </div>
           </CardHeader>
           {accordionStates.cheque && (
-            <CardContent className='space-y-8'>
-              <div className='p-4 bg-blue-50 border border-blue-200 rounded-lg'>
-                <p className='font-bold text-center mb-4'>چک باید در وجه زیر باشد:</p>
-                <div className='flex flex-col md:flex-row md:gap-8 justify-center'>
+            <CardContent className='space-y-6'>
+              <div className='rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/30 dark:bg-blue-950/50'>
+                <p className='mb-3 text-center font-bold text-blue-950 dark:text-blue-50'>
+                  چک باید در وجه زیر باشد:
+                </p>
+                <div className='flex flex-col justify-center gap-2 text-sm text-blue-950 md:flex-row md:gap-8 dark:text-blue-50'>
                   <span>
-                    شناسه ملی شرکت: <strong className='text-blue-600'>14014520172</strong>
+                    شناسه ملی شرکت:{' '}
+                    <strong className='text-blue-700 dark:text-blue-200'>14014520172</strong>
                   </span>
                   <span>
-                    نام شرکت: <strong className='text-blue-600'>فناوری اطلاعات راژمان</strong>
+                    نام شرکت:{' '}
+                    <strong className='text-blue-700 dark:text-blue-200'>
+                      فناوری اطلاعات راژمان
+                    </strong>
                   </span>
                 </div>
               </div>
 
               {guaranteedAmount ? (
-                <div className='p-4 bg-red-50 border border-red-200 rounded-lg'>
-                  <p className='text-center'>
+                <div className='rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/30 dark:bg-amber-950/40'>
+                  <p className='text-center text-amber-950 dark:text-amber-50'>
                     مبلغ ثبت هر چک باید{' '}
-                    <strong className='text-red-600'>
+                    <strong className='text-amber-800 dark:text-amber-200'>
                       {guaranteedAmount.toLocaleString('fa-IR')}
                     </strong>{' '}
                     ریال باشد
@@ -941,28 +1305,39 @@ export function ChequeRegistration({
               {cheques.map((cheque, index) => (
                 <div
                   key={`cheque-slot-${index}`}
-                  className='space-y-4 rounded-lg border border-gray-200 p-4 bg-white'
+                  ref={el => {
+                    chequeSlotRefs.current[index] = el;
+                  }}
+                  className={cn(
+                    'space-y-4 rounded-xl border p-4',
+                    cheque.inquiryStatus === 'success' &&
+                      'border-green-300 bg-green-50/40 dark:border-green-500/35 dark:bg-green-950/20',
+                    cheque.inquiryStatus === 'error' &&
+                      'border-red-300 bg-red-50/40 dark:border-red-500/35 dark:bg-red-950/20',
+                    (cheque.inquiryStatus === 'idle' || cheque.inquiryStatus === 'loading') &&
+                      'border-border bg-card',
+                  )}
                 >
-                  <div className='flex items-center justify-between gap-3 flex-wrap'>
-                    <h3 className='font-semibold text-gray-900'>
-                      چک صیادی{' '}
-                      {resolvedChequeCount > 1 ? `${index + 1} از ${resolvedChequeCount}` : ''}
+                  <div className='flex flex-wrap items-center justify-between gap-3'>
+                    <h3 className='font-semibold text-foreground'>
+                      {chequeLabel(index)}
+                      {resolvedChequeCount > 1 ? ` از ${resolvedChequeCount}` : ''}
                     </h3>
                     {cheque.inquiryStatus === 'success' && (
-                      <span className='inline-flex items-center gap-1 text-sm text-green-700'>
-                        <CheckCircle2 className='w-4 h-4' />
-                        استعلام موفق
+                      <span className='inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800 dark:bg-green-900/60 dark:text-green-200'>
+                        <CheckCircle2 className='h-3.5 w-3.5' />
+                        پذیرفته شد
                       </span>
                     )}
                     {cheque.inquiryStatus === 'error' && (
-                      <span className='inline-flex items-center gap-1 text-sm text-red-700'>
-                        <XCircle className='w-4 h-4' />
-                        استعلام ناموفق
+                      <span className='inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800 dark:bg-red-900/60 dark:text-red-200'>
+                        <XCircle className='h-3.5 w-3.5' />
+                        رد شد
                       </span>
                     )}
                     {cheque.inquiryStatus === 'loading' && (
-                      <span className='inline-flex items-center gap-1 text-sm text-blue-700'>
-                        <Loader2 className='w-4 h-4 animate-spin' />
+                      <span className='inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900/60 dark:text-blue-200'>
+                        <Loader2 className='h-3.5 w-3.5 animate-spin' />
                         در حال استعلام
                       </span>
                     )}
@@ -976,12 +1351,12 @@ export function ChequeRegistration({
                       {index === 0 && (
                         <div className='relative group'>
                           <HelpCircle
-                            className='w-4 h-4 text-blue-500 cursor-pointer'
+                            className='h-4 w-4 cursor-pointer text-blue-500 dark:text-blue-300'
                             onMouseEnter={() => setShowHelpText(true)}
                             onMouseLeave={() => setShowHelpText(false)}
                           />
                           {showHelpText && (
-                            <div className='absolute top-full left-0 mt-2 bg-gray-800 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10'>
+                            <div className='absolute top-full left-0 z-10 mt-2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white'>
                               شناسه یکتا 16 رقم دارد
                             </div>
                           )}
@@ -1009,7 +1384,9 @@ export function ChequeRegistration({
                     <span
                       className={cn(
                         'text-sm',
-                        cheque.sayadId.length === 16 ? 'text-green-600' : 'text-red-600',
+                        cheque.sayadId.length === 16
+                          ? 'text-green-700 dark:text-green-300'
+                          : 'text-red-700 dark:text-red-300',
                       )}
                     >
                       {cheque.sayadId.length > 0 && `${cheque.sayadId.length} رقم وارد شده`}
@@ -1017,14 +1394,14 @@ export function ChequeRegistration({
                   </div>
 
                   {index === 0 && (
-                    <div className='space-y-4'>
+                    <div className='space-y-3'>
                       <Label>پیش‌نمایش چک صیادی</Label>
-                      <div className='border border-gray-300 rounded-lg p-4 bg-gray-50 flex flex-col items-center justify-center'>
+                      <div className='flex flex-col items-center justify-center rounded-lg border border-border bg-muted/30 p-4'>
                         <canvas
                           ref={canvasRef}
                           width={600}
                           height={300}
-                          className='border border-gray-400 rounded bg-white max-w-full mx-auto'
+                          className='mx-auto max-w-full rounded border border-border bg-white'
                           style={{ maxWidth: '100%', height: 'auto' }}
                         />
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1038,7 +1415,7 @@ export function ChequeRegistration({
                     </div>
                   )}
 
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                     <GenericFileUpload
                       label='تصویر روی چک صیادی'
                       uploadedFile={cheque.front}
@@ -1079,32 +1456,24 @@ export function ChequeRegistration({
                     />
                   </div>
 
-                  {cheque.inquiryStatus === 'success' && cheque.inquiryData && (
-                    <div className='rounded-lg border border-green-200 bg-green-50 p-3 text-sm space-y-1'>
-                      {cheque.inquiryData.name && (
-                        <p>
-                          نام صاحب حساب: <strong>{cheque.inquiryData.name}</strong>
-                        </p>
-                      )}
-                      {cheque.inquiryData.iban && (
-                        <p>
-                          شبا: <strong dir='ltr'>{cheque.inquiryData.iban}</strong>
-                        </p>
-                      )}
-                      {cheque.inquiryData.mediaTypeDescription && (
-                        <p>{cheque.inquiryData.mediaTypeDescription}</p>
-                      )}
-                      {cheque.inquiryMessage && (
-                        <p className='text-green-700'>{cheque.inquiryMessage}</p>
-                      )}
-                    </div>
-                  )}
+                  <ChequeInquiryBanner
+                    status={cheque.inquiryStatus}
+                    message={cheque.inquiryMessage}
+                    data={cheque.inquiryData}
+                    chequeLabel={chequeLabel(index)}
+                    retryDisabled={isReadOnly || isBusy}
+                    onRetry={
+                      cheque.inquiryStatus === 'error' && !isReadOnly
+                        ? () => void inquireSingleCheque(index)
+                        : undefined
+                    }
+                  />
 
-                  {cheque.inquiryStatus === 'error' && cheque.inquiryMessage && (
-                    <div className='rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700'>
-                      {cheque.inquiryMessage}
-                    </div>
-                  )}
+                  <ChequeRegisterBanner
+                    status={cheque.registerStatus}
+                    message={cheque.registerMessage}
+                    chequeLabel={chequeLabel(index)}
+                  />
                 </div>
               ))}
             </CardContent>
@@ -1115,15 +1484,20 @@ export function ChequeRegistration({
       {guarantees.includes('کسر از حقوق') && (
         <Card>
           <CardHeader
-            className='cursor-pointer hover:bg-gray-50'
+            className='cursor-pointer hover:bg-muted/50'
             onClick={() => toggleAccordion('salaryDeduction')}
           >
-            <div className='flex items-center justify-between'>
-              <CardTitle>کسر از حقوق</CardTitle>
+            <div className='flex items-center justify-between gap-3'>
+              <div className='flex items-center gap-2'>
+                <CardTitle>کسر از حقوق</CardTitle>
+                {salaryReady ? (
+                  <CheckCircle2 className='h-4 w-4 text-green-600 dark:text-green-400' />
+                ) : null}
+              </div>
               {accordionStates.salaryDeduction ? (
-                <ChevronUp className='w-5 h-5' />
+                <ChevronUp className='h-5 w-5' />
               ) : (
-                <ChevronDown className='w-5 h-5' />
+                <ChevronDown className='h-5 w-5' />
               )}
             </div>
           </CardHeader>
@@ -1149,31 +1523,36 @@ export function ChequeRegistration({
       {guarantees.includes('سفته') && (
         <Card>
           <CardHeader
-            className='cursor-pointer hover:bg-gray-50'
+            className='cursor-pointer hover:bg-muted/50'
             onClick={() => toggleAccordion('promissoryNote')}
           >
-            <div className='flex items-center justify-between'>
-              <CardTitle>سفته</CardTitle>
+            <div className='flex items-center justify-between gap-3'>
+              <div className='flex items-center gap-2'>
+                <CardTitle>سفته</CardTitle>
+                {promissoryReady ? (
+                  <CheckCircle2 className='h-4 w-4 text-green-600 dark:text-green-400' />
+                ) : null}
+              </div>
               {accordionStates.promissoryNote ? (
-                <ChevronUp className='w-5 h-5' />
+                <ChevronUp className='h-5 w-5' />
               ) : (
-                <ChevronDown className='w-5 h-5' />
+                <ChevronDown className='h-5 w-5' />
               )}
             </div>
           </CardHeader>
           {accordionStates.promissoryNote && (
             <CardContent className='space-y-4'>
-              {guaranteedAmount && (
-                <div className='p-4 bg-blue-50 border border-blue-200 rounded-lg'>
-                  <p className='text-center'>
+              {guaranteedAmount ? (
+                <div className='rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/30 dark:bg-blue-950/50'>
+                  <p className='text-center text-blue-950 dark:text-blue-50'>
                     مبلغ تضمین:{' '}
-                    <strong className='text-blue-600'>
+                    <strong className='text-blue-700 dark:text-blue-200'>
                       {guaranteedAmount.toLocaleString('fa-IR')}
                     </strong>{' '}
                     ریال
                   </p>
                 </div>
-              )}
+              ) : null}
               <GenericFileUpload
                 label={STATIC_FILE_LABELS.promissoryImage}
                 uploadedFile={staticFiles.promissoryImage}
@@ -1191,9 +1570,9 @@ export function ChequeRegistration({
         </Card>
       )}
 
-      <div className='flex justify-center gap-4'>
+      <div className='flex flex-wrap justify-center gap-3'>
         <Button type='submit' disabled={isReadOnly || isBusy} size='lg'>
-          {isBusy && <Loader2 className='w-4 h-4 animate-spin ml-1' />}
+          {isBusy && <Loader2 className='ml-1 h-4 w-4 animate-spin' />}
           {submitLabel}
         </Button>
         {onBack && (

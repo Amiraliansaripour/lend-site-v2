@@ -194,31 +194,54 @@ export const getPaymentToken = async (data: GetPaymentTokenData) => {
   return resp.data;
 };
 
-// * Register cheque
-export type RegisterChequeItem = {
-  sayadId: string;
-  attachmentId: string;
-  attachmentBackId: string;
-};
-
+// * Register cheque — POST /Cheque/Chequeregister (one cheque per request)
 export type RegisterChequeData = {
+  id?: string | null;
+  isActive?: boolean;
   sayadId: string | null;
   requestId: string;
   attachmentId: string | null;
   attachmentBackId: string | null;
   attachmentPromissoryId: string | null;
   attachmentDeductionSalaryId: string | null;
-  /** Multi-cheque payload when plan ChequeCount > 1 */
-  cheques?: RegisterChequeItem[];
 };
 
-export const registerCheque = async (data: RegisterChequeData) => {
-  const resp = await api.post<RegisterChequeData, APIResult<unknown>>(
+/** statusCode 7 = sayad cheque already registered / consumed */
+export const CHEQUE_ALREADY_REGISTERED_STATUS = 7;
+
+export type RegisterChequeOutcome =
+  | { ok: true; alreadyRegistered?: false; message?: string }
+  | { ok: true; alreadyRegistered: true; message: string }
+  | { ok: false; message: string; statusCode?: number };
+
+export async function registerCheque(data: RegisterChequeData): Promise<RegisterChequeOutcome> {
+  const { data: result, resp } = await api.post<RegisterChequeData, APIResult<unknown>>(
     '/Cheque/Chequeregister',
     data,
+    { suppressErrorToast: true },
   );
-  return resp.data;
-};
+
+  if (result?.isSuccess) {
+    return { ok: true, message: result.message || 'ثبت چک با موفقیت انجام شد' };
+  }
+
+  const message =
+    result?.message || (!resp.ok ? `ثبت چک ناموفق (${resp.status})` : 'خطا در ثبت چک صیادی');
+
+  if (result?.statusCode === CHEQUE_ALREADY_REGISTERED_STATUS) {
+    return {
+      ok: true,
+      alreadyRegistered: true,
+      message: message || 'این چک قبلا ثبت شده است',
+    };
+  }
+
+  return {
+    ok: false,
+    message,
+    statusCode: result?.statusCode,
+  };
+}
 
 // * Get request preview
 export type RequestPreviewAttachment = {
