@@ -80,11 +80,14 @@ function DocumentUploadCard({
 }) {
   const uploadMutation = useUploadRequestDocument();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const noteInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [userNote, setUserNote] = useState(document.userNote || '');
   const [selectedFileName, setSelectedFileName] = useState<string | null>(
     document.completedFileName || null,
   );
   const [isDragging, setIsDragging] = useState(false);
+  const [noteTouched, setNoteTouched] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
 
   const uploaded = isRequestDocumentUploaded(document);
   const needsReupload = needsRequestDocumentReupload(document);
@@ -92,13 +95,30 @@ function DocumentUploadCard({
   const showUploadZone =
     !isReadOnly && Number(document.status) !== REQUEST_DOCUMENT_STATUS.Approved;
 
+  const trimmedNote = userNote.trim();
+  const noteReady = trimmedNote.length > 0;
+  const showNoteInvalid = noteTouched && !noteReady;
+
   const templateUrl = resolveTemplateUrl(document);
   const completedUrl = document.completedFilePath
     ? getShopImageUrl(document.completedFilePath)
     : null;
   const uploadedAtLabel = formatRequestDocumentUploadedAt(document.uploadedAt);
 
+  const focusNoteField = () => {
+    setNoteTouched(true);
+    setNoteError('قبل از آپلود فایل، یادداشت الزامی را وارد کنید');
+    noteInputRef.current?.focus();
+    noteInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const uploadFile = (file: File) => {
+    if (!noteReady) {
+      focusNoteField();
+      toast.error('یادداشت الزامی است؛ ابتدا یادداشت را وارد کنید، سپس فایل را آپلود کنید');
+      return;
+    }
+
     const error = validateRequestDocumentFile(file);
     if (error) {
       toast.error(error);
@@ -109,6 +129,7 @@ function DocumentUploadCard({
       return;
     }
 
+    setNoteError(null);
     setSelectedFileName(file.name);
     toast.dismiss();
 
@@ -117,15 +138,20 @@ function DocumentUploadCard({
         requestId,
         planDocumentId: document.planDocumentId,
         completedFile: file,
-        userNote: userNote.trim() || undefined,
+        userNote: trimmedNote,
       },
       {
         onSuccess: result => {
           if (result.ok) {
             toast.success(result.message || `مدرک «${document.title}» با موفقیت آپلود شد`);
-          } else {
-            toast.error(result.message);
+            return;
           }
+          const isNoteError = /یادداشت|UserNote/i.test(result.message);
+          if (isNoteError) {
+            focusNoteField();
+            setNoteError(result.message);
+          }
+          toast.error(result.message);
         },
         onError: () => toast.error('خطا در آپلود مدرک'),
       },
@@ -134,17 +160,32 @@ function DocumentUploadCard({
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
     uploadFile(file);
-    event.target.value = '';
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
     if (!showUploadZone || uploadMutation.isPending) return;
+    if (!noteReady) {
+      focusNoteField();
+      toast.error('یادداشت الزامی است؛ ابتدا یادداشت را وارد کنید');
+      return;
+    }
     const file = event.dataTransfer.files?.[0];
     if (file) uploadFile(file);
+  };
+
+  const handleUploadZoneClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (uploadMutation.isPending) return;
+    if (!noteReady) {
+      event.preventDefault();
+      event.stopPropagation();
+      focusNoteField();
+      toast.error('ابتدا یادداشت را تکمیل کنید، سپس فایل را انتخاب کنید');
+    }
   };
 
   return (
@@ -181,7 +222,7 @@ function DocumentUploadCard({
 
       <CardContent className='space-y-4'>
         {document.adminNote ? (
-          <div className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900'>
+          <div className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-50'>
             یادداشت ادمین: {document.adminNote}
           </div>
         ) : null}
@@ -210,7 +251,7 @@ function DocumentUploadCard({
         </div>
 
         {uploaded && !needsReupload ? (
-          <div className='rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900 space-y-1'>
+          <div className='space-y-1 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900 dark:border-green-500/40 dark:bg-green-950/40 dark:text-green-50'>
             <div className='flex items-center gap-2'>
               <CheckCircle2 className='size-4 shrink-0' />
               <span>
@@ -220,43 +261,114 @@ function DocumentUploadCard({
               </span>
             </div>
             {uploadedAtLabel ? (
-              <p className='text-xs text-green-800/80 pr-6'>زمان آپلود: {uploadedAtLabel}</p>
+              <p className='pr-6 text-xs text-green-800/80 dark:text-green-200/80'>
+                زمان آپلود: {uploadedAtLabel}
+              </p>
+            ) : null}
+            {document.userNote ? (
+              <p className='pr-6 text-xs text-green-800/80 dark:text-green-200/80'>
+                یادداشت: {document.userNote}
+              </p>
             ) : null}
           </div>
         ) : null}
 
         {showUploadZone ? (
-          <div className='space-y-3'>
-            <div className='space-y-2'>
-              <Label htmlFor={`note-${document.planDocumentId}`}>یادداشت (الزامی)</Label>
+          <div className='space-y-4'>
+            <div
+              className={cn(
+                'space-y-2 rounded-xl border p-3 transition-colors',
+                showNoteInvalid || noteError
+                  ? 'border-destructive/50 bg-destructive/5'
+                  : noteReady
+                    ? 'border-green-300/70 bg-green-50/50 dark:border-green-500/30 dark:bg-green-950/20'
+                    : 'border-amber-200 bg-amber-50/60 dark:border-amber-400/25 dark:bg-amber-950/25',
+              )}
+            >
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <Label
+                  htmlFor={`note-${document.planDocumentId}`}
+                  className='flex items-center gap-1.5'
+                >
+                  یادداشت
+                  <span className='text-destructive'>*</span>
+                  <Badge variant='destructive' className='text-[10px]'>
+                    الزامی قبل از آپلود
+                  </Badge>
+                </Label>
+                {noteReady ? (
+                  <span className='inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-300'>
+                    <CheckCircle2 className='size-3.5' />
+                    آماده آپلود
+                  </span>
+                ) : (
+                  <span className='inline-flex items-center gap-1 text-xs text-amber-800 dark:text-amber-200'>
+                    <AlertCircle className='size-3.5' />
+                    ابتدا یادداشت را بنویسید
+                  </span>
+                )}
+              </div>
+
               <Textarea
+                ref={noteInputRef}
                 id={`note-${document.planDocumentId}`}
                 value={userNote}
-                onChange={e => setUserNote(e.target.value)}
+                onChange={e => {
+                  setUserNote(e.target.value);
+                  if (e.target.value.trim()) setNoteError(null);
+                }}
+                onBlur={() => setNoteTouched(true)}
                 placeholder='مثلاً: امضا و مهر شد'
                 rows={2}
                 disabled={uploadMutation.isPending}
+                aria-invalid={showNoteInvalid || !!noteError}
+                aria-required
+                className={cn(
+                  (showNoteInvalid || noteError) &&
+                    'border-destructive focus-visible:ring-destructive/40',
+                  noteReady && 'border-green-500 focus-visible:ring-green-500/30',
+                )}
               />
+
+              {showNoteInvalid || noteError ? (
+                <p className='flex items-start gap-1.5 text-xs text-destructive'>
+                  <AlertCircle className='mt-0.5 size-3.5 shrink-0' />
+                  {noteError || 'وارد کردن یادداشت برای آپلود این مدرک الزامی است'}
+                </p>
+              ) : (
+                <p className='text-xs text-muted-foreground'>
+                  بدون یادداشت امکان آپلود فایل وجود ندارد. پس از نوشتن یادداشت، بخش آپلود فعال
+                  می‌شود.
+                </p>
+              )}
             </div>
 
             <div className='space-y-2'>
               <Label>
                 {uploaded || needsReupload ? 'آپلود مجدد فایل تکمیل‌شده' : 'آپلود فایل تکمیل‌شده'}
               </Label>
-              <p className='text-xs text-blue-600'>
+              <p className='text-xs text-blue-700 dark:text-blue-300'>
                 پسوندهای مجاز: pdf, jpg, jpeg, png, doc, docx (حداکثر {REQUEST_DOCUMENT_MAX_SIZE_MB}{' '}
                 مگابایت)
               </p>
               <div
+                role='button'
+                tabIndex={noteReady ? 0 : -1}
+                aria-disabled={!noteReady || uploadMutation.isPending}
                 className={cn(
                   'relative rounded-lg border-2 border-dashed p-6 text-center transition-colors',
-                  isDragging && 'border-primary bg-primary/5',
-                  uploadMutation.isPending
-                    ? 'border-primary/40 bg-primary/5'
-                    : 'border-gray-300 hover:border-gray-400',
+                  !noteReady &&
+                    'cursor-not-allowed border-amber-300 bg-amber-50/40 dark:border-amber-400/30 dark:bg-amber-950/20',
+                  noteReady && isDragging && 'border-primary bg-primary/5',
+                  noteReady && uploadMutation.isPending && 'border-primary/40 bg-primary/5',
+                  noteReady &&
+                    !uploadMutation.isPending &&
+                    'border-border hover:border-muted-foreground/40',
                 )}
+                onClick={handleUploadZoneClick}
                 onDragOver={e => {
                   e.preventDefault();
+                  if (!noteReady) return;
                   setIsDragging(true);
                 }}
                 onDragLeave={() => setIsDragging(false)}
@@ -266,17 +378,32 @@ function DocumentUploadCard({
                   ref={fileInputRef}
                   type='file'
                   accept={REQUEST_DOCUMENT_ACCEPT}
-                  className='absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:pointer-events-none'
+                  className={cn(
+                    'absolute inset-0 h-full w-full opacity-0',
+                    noteReady && !uploadMutation.isPending
+                      ? 'cursor-pointer'
+                      : 'pointer-events-none',
+                  )}
                   onChange={handleFileChange}
-                  disabled={uploadMutation.isPending}
+                  disabled={!noteReady || uploadMutation.isPending}
                 />
                 {uploadMutation.isPending ? (
                   <div className='flex items-center justify-center gap-2 text-sm text-muted-foreground'>
                     <Loader2 className='size-4 animate-spin' />
                     در حال آپلود...
                   </div>
+                ) : !noteReady ? (
+                  <div className='pointer-events-none space-y-2 text-sm'>
+                    <AlertCircle className='mx-auto size-6 text-amber-700 dark:text-amber-300' />
+                    <p className='font-medium text-amber-900 dark:text-amber-100'>
+                      آپلود فعلاً غیرفعال است
+                    </p>
+                    <p className='text-xs text-amber-800 dark:text-amber-200'>
+                      ابتدا کادر «یادداشت» را پر کنید، سپس فایل را انتخاب یا رها کنید
+                    </p>
+                  </div>
                 ) : (
-                  <div className='space-y-1 text-sm pointer-events-none'>
+                  <div className='pointer-events-none space-y-1 text-sm'>
                     <Upload className='mx-auto size-6 text-muted-foreground' />
                     <p>برای انتخاب فایل کلیک کنید یا فایل را اینجا رها کنید</p>
                     {selectedFileName ? (
@@ -478,16 +605,7 @@ export function RequestDocuments({
       )}
 
       <div className='flex flex-wrap justify-center gap-3 pt-2'>
-        {onBack ? (
-          <Button type='button' variant='outline' size='lg' onClick={onBack}>
-            بازگشت
-          </Button>
-        ) : null}
-        {onCancel ? (
-          <Button type='button' variant='outline' size='lg' onClick={onCancel}>
-            انصراف
-          </Button>
-        ) : null}
+        {/* Primary first so it sits on the right in RTL */}
         {onNext ? (
           <Button type='button' size='lg' onClick={() => void handleNext()} disabled={isSubmitting}>
             {isSubmitting ? (
@@ -500,6 +618,16 @@ export function RequestDocuments({
             ) : (
               'مرحله بعد'
             )}
+          </Button>
+        ) : null}
+        {onBack ? (
+          <Button type='button' variant='outline' size='lg' onClick={onBack}>
+            بازگشت
+          </Button>
+        ) : null}
+        {onCancel ? (
+          <Button type='button' variant='outline' size='lg' onClick={onCancel}>
+            انصراف
           </Button>
         ) : null}
       </div>

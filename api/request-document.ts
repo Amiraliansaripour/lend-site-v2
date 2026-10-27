@@ -123,9 +123,8 @@ export const uploadRequestDocument = async (
   formData.append('RequestId', payload.requestId);
   formData.append('PlanDocumentId', payload.planDocumentId);
   formData.append('CompletedFile', payload.completedFile);
-  if (payload.userNote?.trim()) {
-    formData.append('UserNote', payload.userNote.trim());
-  }
+  // Backend requires UserNote — always send trimmed value
+  formData.append('UserNote', payload.userNote?.trim() ?? '');
 
   const baseURL = BASE_URLS.DEFAULT || '';
   const token = accessToken.get();
@@ -137,12 +136,25 @@ export const uploadRequestDocument = async (
     },
   });
 
-  const result = (await response.json().catch(() => null)) as APIResult<RequestDocument> | null;
+  const result = (await response.json().catch(() => null)) as
+    | (APIResult<RequestDocument> & {
+        errors?: Record<string, string[]>;
+        title?: string;
+      })
+    | null;
 
   if (!response.ok || result?.isSuccess !== true) {
+    const userNoteError = result?.errors?.UserNote?.[0] || result?.errors?.userNote?.[0];
+    const noteRequired =
+      !!userNoteError ||
+      /UserNote|یادداشت/i.test(result?.message || '') ||
+      /UserNote|یادداشت/i.test(result?.title || '');
+
     return {
       ok: false,
-      message: result?.message || 'آپلود مدرک با خطا مواجه شد',
+      message: noteRequired
+        ? 'یادداشت الزامی است؛ قبل از آپلود فایل، یادداشت را وارد کنید'
+        : result?.message || userNoteError || 'آپلود مدرک با خطا مواجه شد',
     };
   }
 

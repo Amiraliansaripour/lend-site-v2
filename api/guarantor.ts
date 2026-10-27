@@ -261,29 +261,62 @@ export const rejectGuarantor = async (
   return { ok: true, data: result.data, message: result.message };
 };
 
+function statusDisplayText(guarantor: Guarantor): string {
+  return String(guarantor.statusDisplay ?? '').trim();
+}
+
+function statusDisplayLower(guarantor: Guarantor): string {
+  return statusDisplayText(guarantor).toLowerCase();
+}
+
+/** Resolve numeric status; also accept string enums from some API shapes */
+function resolveGuarantorStatusNumber(guarantor: Guarantor): number | null {
+  const raw = guarantor.status as unknown;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    const asNum = Number(raw);
+    if (Number.isFinite(asNum)) return asNum;
+    const lower = raw.trim().toLowerCase();
+    if (lower === 'approved') return GUARANTOR_STATUS.Approved;
+    if (lower === 'rejected') return GUARANTOR_STATUS.Rejected;
+    if (lower === 'requested' || lower === 'accepted') return GUARANTOR_STATUS.Requested;
+    if (lower === 'pending') return GUARANTOR_STATUS.Pending;
+  }
+  return null;
+}
+
 export const isGuarantorRejected = (guarantor: Guarantor): boolean => {
-  const status = Number(guarantor.status);
+  const status = resolveGuarantorStatusNumber(guarantor);
   if (status === GUARANTOR_STATUS.Rejected) return true;
-  const display = String(guarantor.statusDisplay || '').toLowerCase();
-  return display === 'rejected' || display.includes('reject');
+
+  const display = statusDisplayText(guarantor);
+  const lower = statusDisplayLower(guarantor);
+  if (lower === 'rejected') return true;
+  if (display.includes('رد شده') || display === 'رد') return true;
+  return false;
 };
 
 export const isGuarantorApproved = (guarantor: Guarantor): boolean => {
   if (isGuarantorRejected(guarantor)) return false;
-  const status = Number(guarantor.status);
-  if (Number.isFinite(status)) return status === GUARANTOR_STATUS.Approved;
-  const display = String(guarantor.statusDisplay || '').toLowerCase();
-  if (display === 'approved' || display === 'accepted') return true;
+
+  const status = resolveGuarantorStatusNumber(guarantor);
+  if (status === GUARANTOR_STATUS.Approved) return true;
+
+  const display = statusDisplayText(guarantor);
+  const lower = statusDisplayLower(guarantor);
+  // English Approved only — do NOT treat "Accepted" (announced / awaiting review) as approved
+  if (lower === 'approved') return true;
+  // Persian labels from API / UI
+  if (display.includes('تأیید شده') || display.includes('تایید شده')) return true;
+
   return guarantor.isApproved === true;
 };
 
 export const isGuarantorPendingReview = (guarantor: Guarantor): boolean => {
   if (isGuarantorApproved(guarantor) || isGuarantorRejected(guarantor)) return false;
-  const status = Number(guarantor.status);
+  const status = resolveGuarantorStatusNumber(guarantor);
   return (
-    status === GUARANTOR_STATUS.Requested ||
-    status === GUARANTOR_STATUS.Pending ||
-    !Number.isFinite(status)
+    status === GUARANTOR_STATUS.Requested || status === GUARANTOR_STATUS.Pending || status === null
   );
 };
 
@@ -321,9 +354,13 @@ export const getGuarantorStatusLabel = (
   status?: number | null,
   statusDisplay?: string | null,
 ): string => {
-  if (statusDisplay) {
-    const mapped = STATUS_DISPLAY_FA[statusDisplay] || STATUS_DISPLAY_FA[statusDisplay.trim()];
+  const display = statusDisplay?.trim() || '';
+  if (display) {
+    const mapped = STATUS_DISPLAY_FA[display] || STATUS_DISPLAY_FA[display.toLowerCase()];
     if (mapped) return mapped;
+    // API sometimes returns localized label already
+    if (display.includes('تأیید شده') || display.includes('تایید شده')) return 'تأیید شده';
+    if (display.includes('رد شده')) return 'رد شده';
   }
 
   switch (Number(status)) {
@@ -336,7 +373,7 @@ export const getGuarantorStatusLabel = (
     case GUARANTOR_STATUS.Rejected:
       return 'رد شده';
     default:
-      return statusDisplay?.trim() || 'نامشخص';
+      return display || 'نامشخص';
   }
 };
 

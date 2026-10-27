@@ -27,31 +27,37 @@ import {
 } from '@/api/guarantor';
 import { useApproveGuarantor, useRejectGuarantor } from '@/mutations/guarantor';
 
-function statusBadgeVariant(
-  status?: number | null,
-): 'default' | 'secondary' | 'destructive' | 'outline' {
-  switch (Number(status)) {
-    case GUARANTOR_STATUS.Approved:
-      return 'default';
-    case GUARANTOR_STATUS.Rejected:
-      return 'destructive';
-    case GUARANTOR_STATUS.Requested:
-    case GUARANTOR_STATUS.Pending:
-      return 'secondary';
-    default:
-      return 'outline';
-  }
-}
-
 export function canReviewGuarantor(guarantor: Guarantor, isReadOnly?: boolean): boolean {
   if (isReadOnly) return false;
+  // Approved / rejected: never show تأیید/رد (same as rejected card in hub)
   if (isGuarantorApproved(guarantor) || isGuarantorRejected(guarantor)) return false;
+  return true;
+}
+
+function GuarantorStatusBadge({ guarantor }: { guarantor: Guarantor }) {
+  const approved = isGuarantorApproved(guarantor);
+  const rejected = isGuarantorRejected(guarantor);
+  const label = getGuarantorStatusLabel(guarantor.status, guarantor.statusDisplay);
+
+  if (approved) {
+    return (
+      <Badge className='border-transparent bg-green-600 text-white hover:bg-green-600 dark:bg-green-600 dark:text-white'>
+        {label || 'تأیید شده'}
+      </Badge>
+    );
+  }
+
+  if (rejected) {
+    return <Badge variant='destructive'>{label || 'رد شده'}</Badge>;
+  }
+
   const status = Number(guarantor.status);
-  return (
-    status === GUARANTOR_STATUS.Requested ||
-    status === GUARANTOR_STATUS.Pending ||
-    !Number.isFinite(status)
-  );
+  const variant =
+    status === GUARANTOR_STATUS.Requested || status === GUARANTOR_STATUS.Pending
+      ? 'secondary'
+      : 'outline';
+
+  return <Badge variant={variant}>{label}</Badge>;
 }
 
 interface GuarantorReviewListProps {
@@ -142,8 +148,6 @@ export function GuarantorReviewList({
           const reviewable = canReviewGuarantor(guarantor, isReadOnly);
           const nationalCode = getGuarantorNationalCode(guarantor);
           const createdAtLabel = formatGuarantorCreatedAt(guarantor.createdAt);
-          const statusLabel = getGuarantorStatusLabel(guarantor.status, guarantor.statusDisplay);
-
           return (
             <li
               key={guarantor.id}
@@ -154,7 +158,7 @@ export function GuarantorReviewList({
                   <span className='font-medium text-base'>
                     {getGuarantorDisplayName(guarantor)}
                   </span>
-                  <Badge variant={statusBadgeVariant(guarantor.status)}>{statusLabel}</Badge>
+                  <GuarantorStatusBadge guarantor={guarantor} />
                   {approved ? <CheckCircle2 className='size-4 text-green-600' /> : null}
                   {rejected ? <XCircle className='size-4 text-destructive' /> : null}
                 </div>

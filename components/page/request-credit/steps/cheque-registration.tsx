@@ -1570,21 +1570,22 @@ export function ChequeRegistration({
         </Card>
       )}
 
-      <div className='flex flex-wrap justify-center gap-3'>
+      <div className='flex flex-wrap justify-center gap-3 pt-2'>
+        {/* Primary first so it sits on the right in RTL */}
         <Button type='submit' disabled={isReadOnly || isBusy} size='lg'>
           {isBusy && <Loader2 className='ml-1 h-4 w-4 animate-spin' />}
           {submitLabel}
         </Button>
-        {onBack && (
+        {onBack ? (
           <Button type='button' variant='outline' size='lg' onClick={onBack} disabled={isBusy}>
             بازگشت
           </Button>
-        )}
-        {onCancel && (
+        ) : null}
+        {onCancel ? (
           <Button type='button' variant='outline' size='lg' onClick={onCancel} disabled={isBusy}>
             انصراف
           </Button>
-        )}
+        ) : null}
       </div>
     </form>
   );

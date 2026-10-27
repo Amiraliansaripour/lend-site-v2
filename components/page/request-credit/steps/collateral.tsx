@@ -213,16 +213,7 @@ export function Collateral({
         </Card>
       ) : (
         <div className='flex flex-wrap justify-center gap-3'>
-          {onBack ? (
-            <Button type='button' variant='outline' size='lg' onClick={onBack}>
-              بازگشت
-            </Button>
-          ) : null}
-          {onCancel ? (
-            <Button type='button' variant='outline' size='lg' onClick={onCancel}>
-              انصراف
-            </Button>
-          ) : null}
+          {/* Primary first so it sits on the right in RTL */}
           {guarantorsOnly && onNext ? (
             <Button
               type='button'
@@ -234,6 +225,16 @@ export function Collateral({
                 <Loader2 className='size-4 animate-spin ml-1' />
               )}
               {isReadOnly ? 'مشاهده مرحله بعد' : 'مرحله بعد'}
+            </Button>
+          ) : null}
+          {onBack ? (
+            <Button type='button' variant='outline' size='lg' onClick={onBack}>
+              بازگشت
+            </Button>
+          ) : null}
+          {onCancel ? (
+            <Button type='button' variant='outline' size='lg' onClick={onCancel}>
+              انصراف
             </Button>
           ) : null}
         </div>
