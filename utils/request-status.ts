@@ -8,22 +8,45 @@ export type RequestStatusInfo = {
 
 export const REQUEST_STATE_CANCELLED = 29;
 
-/** Cancel is allowed while status has not progressed beyond 18. */
+/** User completed / re-sent plan documents */
+export const REQUEST_STATE_USER_SEND_DOCUMENT = 41;
+/** Admin accepted plan documents */
+export const REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT = 42;
+/** Admin rejected plan documents — user must fix & re-send */
+export const REQUEST_STATE_ADMIN_REJECT_DOCUMENT = 43;
+
+/** UI step key for مدارک in request-credit wizard */
+export const REQUEST_STEP_DOCUMENTS = 9;
+
+/** Cancel is allowed while status has not progressed beyond 18, or during document send/reject. */
 export const canCancelRequest = (requestState: number): boolean => {
-  return requestState > 0 && requestState <= 18;
+  return (
+    (requestState > 0 && requestState <= 18) ||
+    requestState === REQUEST_STATE_USER_SEND_DOCUMENT ||
+    requestState === REQUEST_STATE_ADMIN_REJECT_DOCUMENT
+  );
 };
 
-/** Statuses 10–17 are locked — user cannot modify submitted data. */
+/** Statuses 10–17 and admin-accepted documents (42) are locked. */
 export const canModifyRequestData = (requestState: number): boolean => {
-  return !(requestState >= 10 && requestState <= 17);
+  return !(
+    (requestState >= 10 && requestState <= 17) ||
+    requestState === REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT
+  );
 };
 
 /**
- * New request is blocked while any request sits in statuses 10–17.
+ * New request is blocked while any request sits in statuses 10–17,
+ * or while documents are sent / accepted by admin (41 / 42).
  * Status 29 (cancelled) and incomplete (< 8) do not block (incomplete ones are cancelled on create).
  */
 export const canSubmitNewRequest = (requests: Array<{ requestState: number }>): boolean => {
-  return !requests.some(r => r.requestState >= 10 && r.requestState <= 17);
+  return !requests.some(
+    r =>
+      (r.requestState >= 10 && r.requestState <= 17) ||
+      r.requestState === REQUEST_STATE_USER_SEND_DOCUMENT ||
+      r.requestState === REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT,
+  );
 };
 
 /** Requests with status < 8 must be cancelled (→ 29) before / when submitting a new one. */
@@ -99,6 +122,29 @@ export const getRequestStatusInfo = (requestState: number): RequestStatusInfo =>
     };
   }
 
+  // Plan documents (41–43)
+  if (requestState === REQUEST_STATE_USER_SEND_DOCUMENT) {
+    return {
+      text: 'ارسال مدارک توسط کاربر',
+      type: 'pending',
+      variant: 'secondary',
+    };
+  }
+  if (requestState === REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT) {
+    return {
+      text: 'تایید مدارک توسط ادمین',
+      type: 'approved',
+      variant: 'default',
+    };
+  }
+  if (requestState === REQUEST_STATE_ADMIN_REJECT_DOCUMENT) {
+    return {
+      text: 'رد مدارک توسط ادمین',
+      type: 'rejected',
+      variant: 'destructive',
+    };
+  }
+
   return {
     text: 'وضعیت نامشخص',
     type: 'unknown',
@@ -107,17 +153,27 @@ export const getRequestStatusInfo = (requestState: number): RequestStatusInfo =>
 };
 
 export const canContinueRequest = (requestState: number): boolean => {
-  return requestState >= 1 && requestState < 8;
+  // 1–7: mid wizard; 41: documents sent — continue to final accept
+  return (
+    (requestState >= 1 && requestState < 8) || requestState === REQUEST_STATE_USER_SEND_DOCUMENT
+  );
 };
 
 /**
  * Admin rejections 22–28 can be resumed by the user.
  * Resume stage = requestState - 20 (e.g. 25 → stage 5).
+ * Document rejection (43) resumes the مدارک step (9).
  */
 export const canResumeRequest = (requestState: number): boolean => {
-  return requestState >= 22 && requestState <= 28;
+  return (
+    (requestState >= 22 && requestState <= 28) ||
+    requestState === REQUEST_STATE_ADMIN_REJECT_DOCUMENT
+  );
 };
 
 export const getResumeStep = (requestState: number): number => {
+  if (requestState === REQUEST_STATE_ADMIN_REJECT_DOCUMENT) {
+    return REQUEST_STEP_DOCUMENTS;
+  }
   return requestState - 20;
 };

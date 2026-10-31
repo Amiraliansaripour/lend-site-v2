@@ -33,10 +33,17 @@ import {
 } from '@/api/request-document';
 import { useRequestDocumentCompleteness, useRequestDocuments } from '@/queries/request-document';
 import { useUploadRequestDocument } from '@/mutations/request-document';
+import { useChangeRequestState } from '@/mutations/request';
+import {
+  REQUEST_STATE_ADMIN_REJECT_DOCUMENT,
+  REQUEST_STATE_USER_SEND_DOCUMENT,
+} from '@/utils/request-status';
 
 interface RequestDocumentsProps {
   requestId: string;
   planNote?: string | null;
+  /** Current request.requestState — used for reject banner / send-document transition */
+  requestState?: number;
   onNext?: () => void;
   onBack?: () => void;
   onCancel?: () => void;
@@ -423,6 +430,7 @@ function DocumentUploadCard({
 export function RequestDocuments({
   requestId,
   planNote,
+  requestState,
   onNext,
   onBack,
   onCancel,
@@ -439,8 +447,10 @@ export function RequestDocuments({
 
   const { data: completeness, refetch: refetchCompleteness } =
     useRequestDocumentCompleteness(requestId);
+  const changeRequestStateMutation = useChangeRequestState();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isAdminRejectedDocuments = requestState === REQUEST_STATE_ADMIN_REJECT_DOCUMENT;
 
   const sortedDocuments = useMemo(
     () => [...documents].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)),
@@ -496,9 +506,21 @@ export function RequestDocuments({
         return;
       }
 
+      // Mark request as UserSendDocument (41) — same pattern as other step completions
+      const stateResult = await changeRequestStateMutation.mutateAsync({
+        id: requestId,
+        requestState: REQUEST_STATE_USER_SEND_DOCUMENT,
+      });
+
+      if (stateResult && 'isSuccess' in stateResult && stateResult.isSuccess === false) {
+        toast.error(stateResult.message || 'خطا در ثبت وضعیت ارسال مدارک');
+        return;
+      }
+
+      toast.success('مدارک با موفقیت ارسال شد');
       onNext?.();
     } catch {
-      toast.error('خطا در بررسی کامل بودن مدارک');
+      toast.error('خطا در بررسی یا ارسال مدارک');
     } finally {
       setIsSubmitting(false);
     }
@@ -533,8 +555,22 @@ export function RequestDocuments({
           </div>
         </CardHeader>
         <CardContent className='space-y-3'>
+          {isAdminRejectedDocuments ? (
+            <div className='rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/40 dark:bg-red-950/45 dark:text-red-50'>
+              <div className='flex items-start gap-2'>
+                <XCircle className='mt-0.5 size-4 shrink-0' />
+                <div>
+                  <p className='font-medium'>مدارک توسط ادمین رد شده است</p>
+                  <p className='mt-1 text-xs leading-6'>
+                    لطفاً مدارک نیازمند اصلاح را دوباره آپلود کنید و سپس ارسال نمایید.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           {planNote ? (
-            <div className='rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900'>
+            <div className='rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-400/30 dark:bg-blue-950/50 dark:text-blue-50'>
               {planNote}
             </div>
           ) : null}
@@ -607,14 +643,21 @@ export function RequestDocuments({
       <div className='flex flex-wrap justify-center gap-3 pt-2'>
         {/* Primary first so it sits on the right in RTL */}
         {onNext ? (
-          <Button type='button' size='lg' onClick={() => void handleNext()} disabled={isSubmitting}>
-            {isSubmitting ? (
+          <Button
+            type='button'
+            size='lg'
+            onClick={() => void handleNext()}
+            disabled={isSubmitting || changeRequestStateMutation.isPending}
+          >
+            {isSubmitting || changeRequestStateMutation.isPending ? (
               <>
                 <Loader2 className='size-4 animate-spin ml-1' />
-                در حال بررسی...
+                در حال ارسال...
               </>
             ) : isReadOnly ? (
               'مشاهده مرحله بعد'
+            ) : isAdminRejectedDocuments ? (
+              'ارسال مجدد مدارک'
             ) : (
               'مرحله بعد'
             )}

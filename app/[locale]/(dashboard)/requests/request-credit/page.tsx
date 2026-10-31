@@ -28,7 +28,11 @@ import { useChangeRequestState } from '@/mutations/request';
 import {
   canCancelRequest,
   canModifyRequestData,
+  REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT,
+  REQUEST_STATE_ADMIN_REJECT_DOCUMENT,
   REQUEST_STATE_CANCELLED,
+  REQUEST_STATE_USER_SEND_DOCUMENT,
+  REQUEST_STEP_DOCUMENTS,
 } from '@/utils/request-status';
 import { toast } from 'sonner';
 
@@ -166,7 +170,16 @@ export default function RequestCreditPage() {
     let normalizedStep: number;
     const state = stepSource.requestState;
 
-    if (state >= 11 && state <= 18) {
+    if (state === REQUEST_STATE_ADMIN_REJECT_DOCUMENT) {
+      // Admin rejected documents → resume مدارک step
+      normalizedStep = REQUEST_STEP_DOCUMENTS;
+    } else if (
+      state === REQUEST_STATE_USER_SEND_DOCUMENT ||
+      state === REQUEST_STATE_ADMIN_ACCEPT_DOCUMENT
+    ) {
+      // Documents already sent/accepted → continue at final accept
+      normalizedStep = 8;
+    } else if (state >= 11 && state <= 18) {
       normalizedStep = state - 10 + (editMode ? 0 : 1);
     } else if (state >= 1 && state <= 8) {
       normalizedStep = state + (editMode ? 0 : 1);
@@ -178,9 +191,9 @@ export default function RequestCreditPage() {
 
     // After guarantee completion (state 7), open documents before final accept when required
     if (state === 7 && !editMode && planIsDocumentRequired) {
-      const hasDocumentsStep = filteredSteps.some(step => step.key === 9);
+      const hasDocumentsStep = filteredSteps.some(step => step.key === REQUEST_STEP_DOCUMENTS);
       if (hasDocumentsStep) {
-        normalizedStep = 9;
+        normalizedStep = REQUEST_STEP_DOCUMENTS;
       }
     }
 
@@ -574,6 +587,7 @@ export default function RequestCreditPage() {
                 <RequestDocuments
                   requestId={id || ''}
                   planNote={planNote}
+                  requestState={requestState}
                   onNext={() => handleNext()}
                   onBack={backHandler}
                   onCancel={cancelHandler}
