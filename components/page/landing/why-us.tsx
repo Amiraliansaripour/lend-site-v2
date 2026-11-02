@@ -1,24 +1,22 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import Image from 'next/image';
+import { CheckCircle2, MapPin, Store, Zap } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
 import { useSiteTemplate } from '@/providers/site-template';
 
 import FirstWhyUs from '@/assets/images/slider-1.png';
 import SecondWhyUs from '@/assets/images/slider-2.png';
 import FourthWhyUs from '@/assets/images/slider-4.png';
 
-const SLIDE_COUNT = 4;
-
-const SLIDE_STATUS = {
-  current: 'z-20',
-  before: 'z-10 scale-60 opacity-80 -translate-x-30',
-  after: 'z-10 scale-60 opacity-80 translate-x-30',
-  middle: 'z-0 scale-50 opacity-80 translate-x-0',
-} as const;
+const MOBILE_FEATURES = [
+  { title: 'بدون نیاز به ضامن', description: 'فقط با یک برگ چک صیادی', icon: CheckCircle2 },
+  { title: 'فرآیند سریع', description: 'چند مرحلهٔ کاملاً آنلاین', icon: Zap },
+  { title: 'فروشگاه‌های متنوع', description: 'خرید کالا و خدمات اقساطی', icon: Store },
+  { title: 'سراسر ایران', description: 'بدون مراجعه حضوری', icon: MapPin },
+] as const;
 
 type Slide = {
   title: string;
@@ -57,72 +55,25 @@ function useWhyUsSlides(): Slide[] {
   );
 }
 
-function WhyUsMobile({ slides }: { slides: Slide[] }) {
-  const [index, setIndex] = useState<number>(0);
-
-  const before = (SLIDE_COUNT + (index - 1)) % SLIDE_COUNT;
-  const middle = (SLIDE_COUNT + (index - 2)) % SLIDE_COUNT;
-  const after = (SLIDE_COUNT + (index + 1)) % SLIDE_COUNT;
-
-  const statusByIndex = {
-    [after]: 'after',
-    [before]: 'before',
-    [middle]: 'middle',
-    [index]: 'current',
-  } as const;
-
-  const rotateIndex = () => {
-    setIndex(prevIndex => (prevIndex + 1) % SLIDE_COUNT);
-  };
-
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      rotateIndex();
-    }, 3_000);
-
-    return () => clearInterval(intervalId);
-  }, []);
-
+function WhyUsMobile() {
   return (
     <div className='block lg:hidden'>
-      <section className='stack gap-4'>
-        {slides.map(({ title, description, image }, slideIndex) => {
-          const status = statusByIndex[slideIndex];
-          const statusClass = SLIDE_STATUS[status];
-
-          return (
-            <article
-              key={slideIndex}
-              className={cn(
-                'w-60 h-80 stack transition-all duration-300 ease-in-out overflow-hidden rounded-xl mx-auto',
-                statusClass,
-              )}
-            >
-              {image ? (
-                <Image
-                  width={350}
-                  height={350}
-                  alt='banner'
-                  src={image}
-                  unoptimized
-                  className='size-full object-cover'
-                />
-              ) : null}
-              <div
-                className={cn(
-                  'size-full inset-0 bg-black/15 backdrop-blur-md text-white z-10 transition-opacity p-4',
-                  status === 'current' ? 'opacity-100' : 'opacity-0',
-                )}
-              >
-                <hgroup className='flex flex-col items-center justify-center gap-3 size-full'>
-                  <h4 className='text-lg font-bold'>{title}</h4>
-                  <p className='max-w-52 text-center leading-7 text-pretty'>{description}</p>
-                </hgroup>
-              </div>
-            </article>
-          );
-        })}
-      </section>
+      <ul className='grid gap-3'>
+        {MOBILE_FEATURES.map(({ title, description, icon: Icon }) => (
+          <li
+            key={title}
+            className='flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4'
+          >
+            <span className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand'>
+              <Icon className='size-5' />
+            </span>
+            <div className='min-w-0 pt-0.5'>
+              <h4 className='text-sm font-bold'>{title}</h4>
+              <p className='mt-0.5 text-xs leading-6 text-muted-foreground'>{description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -165,16 +116,18 @@ export function WhyUs() {
 
   return (
     <section className='container overflow-hidden'>
-      <hgroup className='flex flex-col items-center gap-y-4 mb-10'>
-        <h3 className='text-lg text-center font-semibold'>{withBrand('چرا کارالند؟')}</h3>
-        <p className='max-w-xl text-center leading-7 text-pretty'>
+      <hgroup className='mb-6 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
+        <h3 className='text-center text-xl font-semibold md:text-lg'>
+          {withBrand('چرا کارالند؟')}
+        </h3>
+        <p className='line-clamp-3 max-w-xl text-center text-sm leading-7 text-pretty text-muted-foreground md:line-clamp-none md:text-base md:text-foreground'>
           {withBrand(
             'در کارالند مسیر دریافت اعتبار بانکی به شکلی ساده، سریع و شفاف طراحی شده تا همه بتوانند بدون پیچیدگی‌های رایج بانکی از آن استفاده کنند. از لحظه ثبت درخواست تا خرید از فروشگاه‌های طرف قرارداد، تمام مراحل به ‌صورت آنلاین، در هر نقطه از ایران و بدون نیاز به مراجعه حضوری انجام می‌شود.',
           )}
         </p>
       </hgroup>
 
-      <WhyUsMobile slides={slides} />
+      <WhyUsMobile />
       <WhyUsDesktop slides={slides} />
     </section>
   );

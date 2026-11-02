@@ -6,25 +6,39 @@ import { LoanRequestSteps } from '@/components/page/landing/loan-request-steps';
 import { WalletsDescription } from '@/components/page/landing/wallets-description';
 import { Calculator } from '@/components/page/landing';
 import { Faq } from '@/components/faq';
+import { SectionReveal } from '@/components/motion/section-reveal';
 
 export default function IndexPage() {
   return (
-    <div className='space-y-32'>
+    <div className='space-y-12 md:space-y-32'>
       <Banner />
 
-      <WhyUs />
+      <SectionReveal>
+        <WhyUs />
+      </SectionReveal>
 
-      <div className='container mx-auto'>
-        <Calculator />
-      </div>
+      <SectionReveal delay={0.06}>
+        <div
+          id='calculator'
+          className='container mx-auto min-w-0 max-w-full scroll-mt-20 overflow-x-hidden'
+        >
+          <Calculator />
+        </div>
+      </SectionReveal>
 
-      <WalletsDescription />
+      <SectionReveal delay={0.04}>
+        <WalletsDescription />
+      </SectionReveal>
 
-      <LoanRequestSteps />
+      <SectionReveal delay={0.04}>
+        <LoanRequestSteps />
+      </SectionReveal>
 
-      <div className='container pb-8'>
-        <Faq />
-      </div>
+      <SectionReveal delay={0.08}>
+        <div className='container pb-8'>
+          <Faq />
+        </div>
+      </SectionReveal>
     </div>
   );
 }

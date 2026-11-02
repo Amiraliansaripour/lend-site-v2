@@ -14,6 +14,7 @@ import '@/lib/env';
 import '@/app/globals.css';
 import { Toaster } from '@/components/ui/sonner';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
+import { MobileBottomChrome } from '@/components/mobile/mobile-bottom-chrome';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -80,7 +81,10 @@ export default async function RootLayout({ params, children }: LayoutProps<'/[lo
               <AuthListener />
               <PwaInstallPrompt />
               <QueryClientProvider>
-                <SiteTemplateProvider>{children}</SiteTemplateProvider>
+                <SiteTemplateProvider>
+                  {children}
+                  <MobileBottomChrome />
+                </SiteTemplateProvider>
               </QueryClientProvider>
             </NuqsProvider>
           </NextIntlClientProvider>

@@ -16,7 +16,7 @@ import { useSiteTemplate } from '@/providers/site-template';
 type PageParams = Awaited<PageProps<'/[locale]'>['params']>;
 
 const BACK_CARD =
-  '-rotate-z-10 sm:-rotate-z-20 -translate-y-5 scale-90 -translate-x-24 z-0 opacity-75';
+  '-rotate-z-10 sm:-rotate-z-20 -translate-y-5 scale-90 -translate-x-24 z-0 opacity-75 max-md:translate-x-0 max-md:-rotate-z-3 max-md:-translate-y-1 max-md:scale-95';
 
 export function WalletsDescription() {
   const { locale } = useParams<PageParams>();
@@ -29,11 +29,15 @@ export function WalletsDescription() {
   const index = tab === 'credit' ? 0 : 1;
 
   return (
-    <section className='container grid lg:grid-cols-2 gap-x-4 px-0 overflow-hidden'>
+    <section className='container grid gap-x-4 overflow-hidden px-4 md:px-0 lg:grid-cols-2'>
       <Tabs dir={dir} value={tab} onValueChange={setTab} className='h-full justfiy-between'>
-        <TabsList>
-          <TabsTrigger value='credit'>کیف پول اعتباری</TabsTrigger>
-          <TabsTrigger value='cash'>کیف پول نقدی</TabsTrigger>
+        <TabsList className='max-md:grid max-md:h-11 max-md:w-full max-md:grid-cols-2'>
+          <TabsTrigger value='credit' className='max-md:h-9'>
+            کیف پول اعتباری
+          </TabsTrigger>
+          <TabsTrigger value='cash' className='max-md:h-9'>
+            کیف پول نقدی
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value='credit' className='mt-6'>
@@ -69,8 +73,8 @@ export function WalletsDescription() {
         </TabsList>
       </Tabs>
 
-      <section className='flex items-center justify-center lg:pl-40 mt-16'>
-        <section className='stack -mr-34 md:-mr-45 lg:mr-0'>
+      <section className='mt-10 flex items-center justify-center md:mt-16 lg:pl-40'>
+        <section className='stack mr-0 md:-mr-45 lg:mr-0'>
           <div
             onClick={() => setTab('credit')}
             className={cn(

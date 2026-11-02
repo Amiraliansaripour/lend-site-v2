@@ -37,24 +37,43 @@ export function LoanRequestSteps() {
 
   return (
     <section className='container'>
-      <hgroup className='flex flex-col items-center gap-y-4 mb-10'>
-        <h3 className='text-lg text-center font-semibold'>
+      <hgroup className='mb-6 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
+        <h3 className='text-center text-xl font-semibold md:text-lg'>
           {withBrand('مراحل دریافت وام از کارالند')}
         </h3>
-        <p className='max-w-md text-center leading-7 text-pretty'>
+        <p className='max-w-md text-center text-sm leading-7 text-pretty text-muted-foreground md:text-base md:text-foreground'>
           با طی کردن چند مرحله ساده، می‌توانید وام مورد نیاز خود را به‌سرعت دریافت کنید و از مزایای
           خرید اعتباری بهره‌مند شوید.
         </p>
       </hgroup>
 
-      <section className='grid sm:grid-cols-2 lg:grid-cols-4 gap-4'>
+      {/* Mobile timeline — no heavy images */}
+      <ol className='space-y-0 md:hidden'>
+        {STEPS.map(({ title, description }, index) => (
+          <li key={index} className='relative flex gap-3 pb-5 last:pb-0'>
+            {index < STEPS.length - 1 ? (
+              <span aria-hidden className='absolute start-4 top-10 bottom-0 w-px bg-border' />
+            ) : null}
+            <div className='relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white'>
+              {index + 1}
+            </div>
+            <div className='min-w-0 flex-1 pt-0.5'>
+              <h4 className='text-sm font-bold'>{title}</h4>
+              <p className='mt-1 text-xs leading-6 text-muted-foreground'>{description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {/* Desktop / tablet — original cards */}
+      <section className='hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-4'>
         {STEPS.map(({ title, image, description }, index) => (
           <Card
             key={index}
-            className='border-brand shadow-md hover:shadow-none gap-y-0 py-4 transition-shadow'
+            className='gap-y-0 border-brand py-4 shadow-md transition-shadow hover:shadow-none'
           >
             <CardHeader className='px-3'>
-              <div className='flex items-center size-10 rounded-sm text-brand font-semibold border border-brand/75 tabular-nums -mt-1'>
+              <div className='-mt-1 flex size-10 items-center rounded-sm border border-brand/75 font-semibold text-brand tabular-nums'>
                 <span className='mx-auto'>{index + 1}</span>
               </div>
             </CardHeader>
@@ -64,9 +83,9 @@ export function LoanRequestSteps() {
                 alt={title}
                 width={200}
                 height={200}
-                className='w-33 aspect-square'
+                className='aspect-square w-33'
               />
-              <CardTitle className='text-center mt-4'>{title}</CardTitle>
+              <CardTitle className='mt-4 text-center'>{title}</CardTitle>
               <CardDescription className='text-center leading-6'>{description}</CardDescription>
             </CardContent>
           </Card>

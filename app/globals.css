@@ -509,3 +509,14 @@ html body {
     color: #ffffff;
   }
 }
+
+/* Bottom-nav surface (motion handles enter/exit/stagger) */
+.bnav-shell-panel {
+  box-shadow:
+    0 -10px 28px color-mix(in oklab, var(--brand) 12%, transparent),
+    0 -1px 0 color-mix(in oklab, var(--brand) 22%, transparent);
+}
+
+.bnav-shell-public {
+  box-shadow: 0 -8px 24px color-mix(in oklab, black 6%, transparent);
+}
