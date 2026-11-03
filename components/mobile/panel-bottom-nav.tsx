@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Ellipsis, LogOut } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 
@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import { Link, usePathname } from '@/i18n/navigation';
 import { AUTH_LOGOUT_EVENT } from '@/lib/auth/events';
 import { useUnreadMessageCount } from '@/queries/message';
-import { PANEL_BOTTOM_PRIMARY, PANEL_NAV_ITEMS } from '@/components/panel-nav-items';
+import { useWalletInfo } from '@/queries/wallet';
+import { PANEL_NAV_ITEMS } from '@/components/panel-nav-items';
 import {
   BottomNavIcon,
   BottomNavItem,
@@ -24,16 +25,31 @@ function isPathActive(pathname: string, url: string) {
   return pathname === url || pathname.startsWith(`${url}/`);
 }
 
+function navItem(url: string) {
+  return PANEL_NAV_ITEMS.find(item => item.url === url)!;
+}
+
 export function PanelBottomNav() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const { data: unreadCount = 0 } = useUnreadMessageCount();
+  const { data: walletInfo } = useWalletInfo();
   const reduce = useReducedMotion();
 
-  const primary = PANEL_BOTTOM_PRIMARY.map(url => PANEL_NAV_ITEMS.find(item => item.url === url)!);
-  const moreItems = PANEL_NAV_ITEMS.filter(
-    item => !(PANEL_BOTTOM_PRIMARY as readonly string[]).includes(item.url),
-  );
+  /** Both wallets empty → keep «درخواست» on primary; otherwise promote «فروشگاه» */
+  const walletsEmpty = (walletInfo?.cash ?? 0) === 0 && (walletInfo?.credit ?? 0) === 0;
+
+  const primaryUrls = useMemo(() => {
+    const swapUrl = walletsEmpty ? '/requests' : '/shops';
+    return ['/wallets', swapUrl, '/installments', '/messages'] as const;
+  }, [walletsEmpty]);
+
+  const primary = primaryUrls.map(navItem);
+  const moreItems = PANEL_NAV_ITEMS.filter(item => {
+    if ((primaryUrls as readonly string[]).includes(item.url)) return false;
+    // When shops is on primary, requests lives in more (and vice versa via filter)
+    return true;
+  });
 
   const moreActive = moreItems.some(item => isPathActive(pathname, item.url));
 
@@ -48,7 +64,7 @@ export function PanelBottomNav() {
             side='bottom'
             className='max-h-[80dvh] rounded-t-2xl px-0 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:hidden'
           >
-            <SheetHeader className='border-b border-border/70 px-4 pb-3 text-start'>
+            <SheetHeader className='border-b border-border/70 px-4 pe-12 pb-3 text-start'>
               <SheetTitle>منوی بیشتر</SheetTitle>
             </SheetHeader>
 

@@ -19,11 +19,9 @@ type PageContainerProps = {
 };
 
 export const PageContainer = ({ children, breadcrumbs = [] }: PageContainerProps) => {
-  const lastCrumb = breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : null;
-
   return (
     <>
-      {/* Desktop chrome only — avoids second SidebarTrigger on mobile */}
+      {/* Desktop chrome only — page title lives in PageContent (avoids mobile duplicate) */}
       <header className='hidden h-16 shrink-0 items-center gap-2 md:flex'>
         <div className='flex items-center gap-2 px-4'>
           <SidebarTrigger className='-ml-1' />
@@ -50,13 +48,6 @@ export const PageContainer = ({ children, breadcrumbs = [] }: PageContainerProps
           )}
         </div>
       </header>
-
-      {lastCrumb ? (
-        <div className='px-4 pb-1 pt-3 md:hidden'>
-          <p className='text-xs text-muted-foreground'>پنل کاربری</p>
-          <h1 className='text-base font-bold tracking-tight'>{lastCrumb.label}</h1>
-        </div>
-      ) : null}
 
       <main className='flex min-w-0 flex-1 flex-col gap-4 p-4 pt-0'>{children}</main>
     </>

@@ -78,7 +78,10 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
   },
 ];
 
-/** Primary tabs in mobile bottom nav (urls must exist in PANEL_NAV_ITEMS) */
+/**
+ * Default primary tabs when both cash + credit balances are 0.
+ * If either wallet has balance, `/requests` is swapped for `/shops` in PanelBottomNav.
+ */
 export const PANEL_BOTTOM_PRIMARY = [
   '/wallets',
   '/requests',
