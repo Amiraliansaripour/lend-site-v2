@@ -19,6 +19,9 @@ type SectionActionsProps = {
   children?: ReactNode;
 };
 
+const primaryBtn = 'bg-primary text-primary-foreground shadow-sm';
+const secondaryBtn = 'border border-border bg-background text-foreground';
+
 /** Compact CTA row — mobile only */
 export function SectionActions({ actions, className, children }: SectionActionsProps) {
   return (
@@ -28,14 +31,14 @@ export function SectionActions({ actions, className, children }: SectionActionsP
         {actions.map(action => {
           const Icon = action.icon;
           const primary = action.variant !== 'secondary';
-          const className = cn(
+          const btnClass = cn(
             'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition active:scale-[0.99]',
-            primary ? 'bg-brand text-white' : 'border border-border/80 bg-card text-foreground',
+            primary ? primaryBtn : secondaryBtn,
           );
 
           if (action.href.startsWith('#')) {
             return (
-              <a key={action.href + action.label} href={action.href} className={className}>
+              <a key={action.href + action.label} href={action.href} className={btnClass}>
                 {Icon ? <Icon className='size-4' /> : null}
                 {action.label}
               </a>
@@ -46,7 +49,7 @@ export function SectionActions({ actions, className, children }: SectionActionsP
             <Link
               key={action.href + action.label}
               href={action.href as `/${string}`}
-              className={className}
+              className={btnClass}
             >
               {Icon ? <Icon className='size-4' /> : null}
               {action.label}

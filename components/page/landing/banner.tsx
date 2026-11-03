@@ -60,14 +60,14 @@ export function Banner({
             <div className='grid grid-cols-2 gap-2.5 px-4 py-4'>
               <a
                 href='#calculator'
-                className='inline-flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-brand text-sm font-bold text-white transition active:scale-[0.99]'
+                className='inline-flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition active:scale-[0.99]'
               >
                 <Calculator className='size-4' />
                 محاسبه اقساط
               </a>
               <Link
                 href='/shops'
-                className='inline-flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-border bg-card text-sm font-bold text-foreground transition active:scale-[0.99]'
+                className='inline-flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-border bg-background text-sm font-bold text-foreground transition active:scale-[0.99]'
               >
                 <Store className='size-4' />
                 فروشگاه‌ها

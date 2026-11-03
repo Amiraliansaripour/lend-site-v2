@@ -60,14 +60,14 @@ export function WalletsDescription() {
               <>
                 <a
                   href='#calculator'
-                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand text-sm font-semibold text-white'
+                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm'
                 >
                   <CreditCard className='size-4' />
                   دریافت اعتبار
                 </a>
                 <Link
                   href='/shops'
-                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card text-sm font-semibold'
+                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background text-sm font-semibold text-foreground'
                 >
                   فروشگاه‌ها
                 </Link>
@@ -76,14 +76,14 @@ export function WalletsDescription() {
               <>
                 <Link
                   href='/wallets'
-                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand text-sm font-semibold text-white'
+                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm'
                 >
                   <Wallet className='size-4' />
                   کیف پول من
                 </Link>
                 <Link
                   href='/shops'
-                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card text-sm font-semibold'
+                  className='inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background text-sm font-semibold text-foreground'
                 >
                   فروشگاه‌ها
                 </Link>

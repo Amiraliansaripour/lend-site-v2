@@ -155,7 +155,8 @@ html body {
 }
 
 :root {
-  --brand: oklch(36.8%, 25.5%, 260.458%);
+  /* Valid oklch (legacy commas / hue% broke bg-brand in light mode → invisible white CTAs) */
+  --brand: oklch(0.42 0.12 260);
 }
 
 .dark {

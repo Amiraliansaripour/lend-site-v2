@@ -143,13 +143,13 @@ export function Faq({ className }: FaqProps) {
           <div className='mt-4 grid grid-cols-2 gap-2 md:hidden'>
             <a
               href='#calculator'
-              className='inline-flex h-11 items-center justify-center rounded-xl bg-brand text-sm font-semibold text-white'
+              className='inline-flex h-11 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm'
             >
               محاسبه اقساط
             </a>
             <Link
               href='/help'
-              className='inline-flex h-11 items-center justify-center rounded-xl border border-border/80 text-sm font-semibold'
+              className='inline-flex h-11 items-center justify-center rounded-xl border border-border bg-background text-sm font-semibold text-foreground'
             >
               پشتیبانی
             </Link>

@@ -138,7 +138,7 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
   return (
     <>
       {/* MOBILE — self-contained, no desktop class leakage */}
-      <div className='mb-6 w-full min-w-0 max-w-full space-y-4 overflow-x-hidden pb-36 md:hidden'>
+      <div className='mb-6 w-full min-w-0 max-w-full space-y-4 overflow-x-hidden md:hidden'>
         <div className='px-1'>
           <h2 className='text-xl font-bold'>محاسبه‌گر اقساط</h2>
           <p className='mt-1 text-sm text-muted-foreground'>
@@ -275,18 +275,16 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
         )}
 
         {!hasExternalLink ? (
-          <div className='fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md'>
-            <button
-              type='button'
-              disabled={!selectedPlan}
-              onClick={handleRequestCredit}
-              className='inline-flex h-12 w-full items-center justify-center rounded-2xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-50'
-            >
-              <span className='truncate'>
-                درخواست اعتبار · {formatNumber(installmentAmount.toString())} ریال / ماه
-              </span>
-            </button>
-          </div>
+          <button
+            type='button'
+            disabled={!selectedPlan}
+            onClick={handleRequestCredit}
+            className='inline-flex h-12 w-full items-center justify-center rounded-2xl bg-primary px-3 text-sm font-bold text-primary-foreground shadow-sm disabled:opacity-50'
+          >
+            <span className='truncate'>
+              درخواست اعتبار · {formatNumber(installmentAmount.toString())} ریال / ماه
+            </span>
+          </button>
         ) : null}
       </div>
 
