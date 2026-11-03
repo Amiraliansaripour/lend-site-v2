@@ -10,6 +10,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
+import { Link } from '@/i18n/navigation';
 import { useFaqs } from '@/queries/faq';
 import { useSiteTemplate } from '@/providers/site-template';
 import type { FaqAnswer, FaqItem } from '@/api/faq';
@@ -39,9 +40,12 @@ export function Faq({ className }: FaqProps) {
   const { data, isLoading, isError } = useFaqs();
   const [activeCategory, setActiveCategory] = useState(ALL_CATEGORY);
   const [openItem, setOpenItem] = useState('');
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const MOBILE_FAQ_LIMIT = 4;
 
   useEffect(() => {
     setOpenItem('');
+    setMobileExpanded(false);
   }, [activeCategory]);
 
   const items = useMemo(
@@ -70,10 +74,12 @@ export function Faq({ className }: FaqProps) {
 
   return (
     <section className={cn('faq relative', className)}>
-      <div className='mb-8 flex flex-col items-start gap-5 md:mb-10'>
+      <div className='mb-6 flex flex-col items-start gap-4 md:mb-10 md:gap-5'>
         <div className='text-right'>
-          <p className='mb-2 text-[11px] tracking-[0.28em] text-muted-foreground'>FAQ</p>
-          <h2 className='text-2xl font-bold md:text-3xl'>سوالات متداول</h2>
+          <p className='mb-2 hidden text-[11px] tracking-[0.28em] text-muted-foreground md:block'>
+            FAQ
+          </p>
+          <h2 className='text-xl font-bold md:text-3xl'>سوالات متداول</h2>
         </div>
 
         {categories.length > 0 && (
@@ -106,22 +112,49 @@ export function Faq({ className }: FaqProps) {
           سوالی برای نمایش پیدا نشد.
         </div>
       ) : (
-        <Accordion
-          type='single'
-          collapsible
-          value={openItem}
-          onValueChange={setOpenItem}
-          className='space-y-2.5'
-        >
-          {filteredItems.map((item, index) => (
-            <FaqQuestionItem
-              key={item.id}
-              item={item}
-              index={index}
-              title={withBrand(item.question)}
-            />
-          ))}
-        </Accordion>
+        <>
+          <Accordion
+            type='single'
+            collapsible
+            value={openItem}
+            onValueChange={setOpenItem}
+            className='space-y-2.5'
+          >
+            {filteredItems.map((item, index) => (
+              <div
+                key={item.id}
+                className={cn(index >= MOBILE_FAQ_LIMIT && !mobileExpanded && 'hidden md:block')}
+              >
+                <FaqQuestionItem item={item} index={index} title={withBrand(item.question)} />
+              </div>
+            ))}
+          </Accordion>
+
+          {filteredItems.length > MOBILE_FAQ_LIMIT ? (
+            <button
+              type='button'
+              onClick={() => setMobileExpanded(v => !v)}
+              className='mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border/80 text-sm font-semibold md:hidden'
+            >
+              {mobileExpanded ? 'نمایش کمتر' : `مشاهده همه (${filteredItems.length})`}
+            </button>
+          ) : null}
+
+          <div className='mt-4 grid grid-cols-2 gap-2 md:hidden'>
+            <a
+              href='#calculator'
+              className='inline-flex h-11 items-center justify-center rounded-xl bg-brand text-sm font-semibold text-white'
+            >
+              محاسبه اقساط
+            </a>
+            <Link
+              href='/help'
+              className='inline-flex h-11 items-center justify-center rounded-xl border border-border/80 text-sm font-semibold'
+            >
+              پشتیبانی
+            </Link>
+          </div>
+        </>
       )}
     </section>
   );

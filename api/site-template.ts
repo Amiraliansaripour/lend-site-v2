@@ -36,6 +36,10 @@ export type SiteTemplateImages = {
   homeBanner: string;
   homeBannerId?: string;
   homeBannerType?: number;
+  /** Mobile / responsive landing hero (paired with homeBanner) */
+  homeBanner_Res: string;
+  homeBanner_ResId?: string;
+  homeBanner_ResType?: number;
   slide_3: string;
   slide_3Id?: string;
   slide_3Type?: number;

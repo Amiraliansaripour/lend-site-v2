@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useRef, startTransition } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   calculateLoanSummary,
@@ -31,6 +31,7 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
   const [value, setValue] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState<PlanDetail | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showMobileDetails, setShowMobileDetails] = useState(false);
   const isInitializedRef = useRef(false);
   const { data: financierPlansData } = useQuery(getFinancierPlansQueryOptions());
   const router = useRouter();
@@ -237,22 +238,38 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
             <div className='space-y-3 text-sm'>
               <div className='flex items-center justify-between gap-3'>
                 <span className='shrink-0 text-muted-foreground'>قسط ماهانه</span>
-                <span className='min-w-0 truncate text-end font-bold tabular-nums'>
+                <span className='min-w-0 truncate text-end text-base font-bold tabular-nums text-brand'>
                   {formatNumber(installmentAmount.toString())} ریال
                 </span>
               </div>
-              <div className='flex items-center justify-between gap-3'>
-                <span className='shrink-0 text-muted-foreground'>اعتبار دریافتی</span>
-                <span className='min-w-0 truncate text-end tabular-nums'>
-                  {formatNumber(totalRecived.toString())} ریال
-                </span>
-              </div>
-              <div className='flex items-center justify-between gap-3 border-t border-border/60 pt-3'>
-                <span className='shrink-0 text-muted-foreground'>جمع اقساط</span>
-                <span className='min-w-0 truncate text-end font-semibold tabular-nums'>
-                  {formatNumber(totalPayable.toString())} ریال
-                </span>
-              </div>
+
+              {showMobileDetails ? (
+                <>
+                  <div className='flex items-center justify-between gap-3'>
+                    <span className='shrink-0 text-muted-foreground'>اعتبار دریافتی</span>
+                    <span className='min-w-0 truncate text-end tabular-nums'>
+                      {formatNumber(totalRecived.toString())} ریال
+                    </span>
+                  </div>
+                  <div className='flex items-center justify-between gap-3 border-t border-border/60 pt-3'>
+                    <span className='shrink-0 text-muted-foreground'>جمع اقساط</span>
+                    <span className='min-w-0 truncate text-end font-semibold tabular-nums'>
+                      {formatNumber(totalPayable.toString())} ریال
+                    </span>
+                  </div>
+                </>
+              ) : null}
+
+              <button
+                type='button'
+                onClick={() => setShowMobileDetails(v => !v)}
+                className='inline-flex w-full items-center justify-center gap-1 pt-1 text-xs font-medium text-muted-foreground'
+              >
+                {showMobileDetails ? 'بستن جزئیات' : 'جزئیات بیشتر'}
+                <ChevronDown
+                  className={cn('size-3.5 transition', showMobileDetails && 'rotate-180')}
+                />
+              </button>
             </div>
           </div>
         )}

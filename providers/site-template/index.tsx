@@ -122,6 +122,7 @@ export type SiteTemplateImageKey =
   | 'darkLogo'
   | 'lightLogo'
   | 'homeBanner'
+  | 'homeBanner_Res'
   | 'slide_3'
   | 'creditCard'
   | 'cashCard'

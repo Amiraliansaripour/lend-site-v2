@@ -10,7 +10,7 @@ import { SectionReveal } from '@/components/motion/section-reveal';
 
 export default function IndexPage() {
   return (
-    <div className='space-y-12 md:space-y-32'>
+    <div className='max-w-full space-y-10 overflow-x-clip md:space-y-32'>
       <Banner />
 
       <SectionReveal>

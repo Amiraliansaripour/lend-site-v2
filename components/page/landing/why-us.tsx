@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CheckCircle2, MapPin, Store, Zap } from 'lucide-react';
 
 import { useSiteTemplate } from '@/providers/site-template';
+import { SectionActions } from '@/components/mobile/section-actions';
 
 import FirstWhyUs from '@/assets/images/slider-1.png';
 import SecondWhyUs from '@/assets/images/slider-2.png';
@@ -58,18 +59,18 @@ function useWhyUsSlides(): Slide[] {
 function WhyUsMobile() {
   return (
     <div className='block lg:hidden'>
-      <ul className='grid gap-3'>
+      <ul className='grid grid-cols-2 gap-2.5'>
         {MOBILE_FEATURES.map(({ title, description, icon: Icon }) => (
           <li
             key={title}
-            className='flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-4'
+            className='flex flex-col gap-2 rounded-2xl border border-border/70 bg-card p-3.5'
           >
-            <span className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand'>
-              <Icon className='size-5' />
+            <span className='flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand'>
+              <Icon className='size-4' />
             </span>
-            <div className='min-w-0 pt-0.5'>
-              <h4 className='text-sm font-bold'>{title}</h4>
-              <p className='mt-0.5 text-xs leading-6 text-muted-foreground'>{description}</p>
+            <div className='min-w-0'>
+              <h4 className='text-[13px] font-bold leading-5'>{title}</h4>
+              <p className='mt-0.5 text-[11px] leading-5 text-muted-foreground'>{description}</p>
             </div>
           </li>
         ))}
@@ -115,15 +116,19 @@ export function WhyUs() {
   const slides = useWhyUsSlides();
 
   return (
-    <section className='container overflow-hidden'>
-      <hgroup className='mb-6 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
+    <section className='container max-w-full overflow-x-clip'>
+      <hgroup className='mb-5 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
         <h3 className='text-center text-xl font-semibold md:text-lg'>
           {withBrand('چرا کارالند؟')}
         </h3>
-        <p className='line-clamp-3 max-w-xl text-center text-sm leading-7 text-pretty text-muted-foreground md:line-clamp-none md:text-base md:text-foreground'>
+        {/* Long copy only on desktop — mobile stays scan-friendly */}
+        <p className='hidden max-w-xl text-center text-base leading-7 text-pretty md:block'>
           {withBrand(
             'در کارالند مسیر دریافت اعتبار بانکی به شکلی ساده، سریع و شفاف طراحی شده تا همه بتوانند بدون پیچیدگی‌های رایج بانکی از آن استفاده کنند. از لحظه ثبت درخواست تا خرید از فروشگاه‌های طرف قرارداد، تمام مراحل به ‌صورت آنلاین، در هر نقطه از ایران و بدون نیاز به مراجعه حضوری انجام می‌شود.',
           )}
+        </p>
+        <p className='max-w-sm text-center text-sm leading-6 text-muted-foreground md:hidden'>
+          اعتبار آنلاین، بدون مراجعه حضوری
         </p>
       </hgroup>
 

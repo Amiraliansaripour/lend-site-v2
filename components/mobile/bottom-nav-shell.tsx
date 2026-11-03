@@ -40,14 +40,10 @@ export function BottomNavShell({
         mode === 'panel' ? 'bnav-shell-panel' : 'bnav-shell-public',
       )}
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      initial={reduce ? false : { y: '110%', opacity: 0, filter: 'blur(8px)', scale: 0.94 }}
-      animate={{ y: 0, opacity: 1, filter: 'blur(0px)', scale: 1 }}
-      exit={reduce ? { opacity: 0 } : { y: '40%', opacity: 0, filter: 'blur(5px)', scale: 0.96 }}
-      transition={
-        reduce
-          ? { duration: 0.15 }
-          : { ...spring, opacity: { duration: 0.22 }, filter: { duration: 0.28 } }
-      }
+      initial={reduce ? false : { y: '110%', opacity: 0, scale: 0.96 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={reduce ? { opacity: 0 } : { y: '40%', opacity: 0, scale: 0.98 }}
+      transition={reduce ? { duration: 0.15 } : { ...spring, opacity: { duration: 0.22 } }}
     >
       <motion.div
         aria-hidden
