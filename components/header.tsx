@@ -9,6 +9,7 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { getUserInfo } from '@/lib/auth/client/user-info';
 import { useSiteTemplate } from '@/providers/site-template';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { CartHeaderButton } from '@/components/cart-header-button';
 
 type Href = `/${string}`;
 
@@ -100,6 +101,12 @@ export function Header() {
         </nav>
 
         <div className='hidden items-center gap-3 lg:flex'>
+          <CartHeaderButton
+            className={cn(
+              transparent &&
+                'border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white',
+            )}
+          />
           <ThemeToggle
             className={cn(
               transparent &&
@@ -136,6 +143,7 @@ export function Header() {
         </div>
 
         <div className='flex items-center gap-1.5 lg:hidden'>
+          <CartHeaderButton compact className={cn(mobileGhost)} />
           <ThemeToggle compact className={cn(mobileGhost)} />
           {!isAuthenticated ? (
             <Link href='/login' aria-label='ورود' className={cn(mobileIconBtn, mobileGhost)}>
@@ -168,7 +176,7 @@ function NavLink({ title, href, transparent }: NavItem & { transparent: boolean 
             : 'text-gray-300 hover:text-white'
           : isActive
             ? 'text-brand'
-            : 'text-gray-600 hover:text-brand',
+            : 'text-muted-foreground hover:text-brand',
       )}
     >
       {title}

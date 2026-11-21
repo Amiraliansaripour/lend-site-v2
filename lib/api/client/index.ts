@@ -68,7 +68,8 @@ const $fetch = async <P, D>(url: string, options?: $FetchOptions<P>) => {
         pathname.includes('/installments') ||
         pathname.includes('/profile') ||
         pathname.includes('/cards') ||
-        pathname.includes('/messages');
+        pathname.includes('/messages') ||
+        pathname.includes('/cart');
 
       if (isDashboardLikeRoute) {
         window.location.href = '/';

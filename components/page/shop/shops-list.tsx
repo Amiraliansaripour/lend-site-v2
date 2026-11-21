@@ -28,8 +28,8 @@ export function ShopsList({ shops, totalPages, page, isLoading, onPageChange }: 
   if (shops.length === 0) {
     return (
       <div className='flex flex-col items-center justify-center py-20 text-center'>
-        <p className='text-gray-500 text-lg mb-2'>فروشگاهی یافت نشد</p>
-        <p className='text-gray-400 text-sm'>لطفاً فیلترهای دیگری را امتحان کنید</p>
+        <p className='text-muted-foreground text-lg mb-2'>فروشگاهی یافت نشد</p>
+        <p className='text-muted-foreground/80 text-sm'>لطفاً فیلترهای دیگری را امتحان کنید</p>
       </div>
     );
   }
@@ -49,7 +49,7 @@ export function ShopsList({ shops, totalPages, page, isLoading, onPageChange }: 
             onClick={() => handlePageChange(page - 1)}
             disabled={page === 1}
             className={cn(
-              'p-2 rounded-md border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+              'p-2 rounded-md border border-border text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
             )}
             aria-label='Previous page'
           >
@@ -66,7 +66,7 @@ export function ShopsList({ shops, totalPages, page, isLoading, onPageChange }: 
             if (!shouldShow) {
               if (pageNum === page - 2 || pageNum === page + 2) {
                 return (
-                  <span key={pageNum} className='px-2 text-gray-400'>
+                  <span key={pageNum} className='px-2 text-muted-foreground'>
                     ...
                   </span>
                 );
@@ -84,7 +84,7 @@ export function ShopsList({ shops, totalPages, page, isLoading, onPageChange }: 
                   'min-w-[40px] h-10 px-3 rounded-md border transition-colors',
                   isCurrentPage
                     ? 'bg-purple-primary text-white border-purple-primary cursor-default'
-                    : 'border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed',
+                    : 'border-border text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed',
                 )}
               >
                 {pageNum}
@@ -97,7 +97,7 @@ export function ShopsList({ shops, totalPages, page, isLoading, onPageChange }: 
             onClick={() => handlePageChange(page + 1)}
             disabled={page === totalPages}
             className={cn(
-              'p-2 rounded-md border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+              'p-2 rounded-md border border-border text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
             )}
             aria-label='Next page'
           >

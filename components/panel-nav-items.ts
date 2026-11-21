@@ -4,6 +4,7 @@ import {
   FileText,
   MessagesSquare,
   ShieldCheck,
+  ShoppingBasket,
   Store,
   User,
   Wallet,
@@ -67,6 +68,13 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     shortTitle: 'فروشگاه',
     url: '/shops',
     icon: Store,
+    badgeKey: null,
+  },
+  {
+    title: 'سبد خرید',
+    shortTitle: 'سبد',
+    url: '/cart',
+    icon: ShoppingBasket,
     badgeKey: null,
   },
   {

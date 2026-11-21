@@ -3,10 +3,13 @@
 import Image from 'next/image';
 
 import { getShopImageUrl } from '@/lib/shop-utils';
+import { AddToCartButton } from './add-to-cart-button';
 import type { CategoryProduct } from './shop-types';
 
 type ShopProductCardProps = {
   product: CategoryProduct;
+  merchantId: string;
+  merchantName?: string | null;
 };
 
 function formatPrice(price: number | null | undefined): string {
@@ -22,13 +25,14 @@ function getMainImage(product: CategoryProduct): string | null {
   return getShopImageUrl(main?.filePath);
 }
 
-export function ShopProductCard({ product }: ShopProductCardProps) {
+export function ShopProductCard({ product, merchantId, merchantName }: ShopProductCardProps) {
   const imageUrl = getMainImage(product);
   const imageAlt = product.name || 'محصول';
+  const unavailable = product.isAvailable === false;
 
   return (
-    <article className='border border-[rgb(147,147,147)] rounded-lg overflow-hidden hover:shadow-lg transition-shadow bg-white flex flex-col h-full'>
-      <div className='relative aspect-[4/3] bg-gray-100 flex items-center justify-center'>
+    <article className='border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow bg-card text-card-foreground flex flex-col h-full'>
+      <div className='relative aspect-[4/3] bg-muted flex items-center justify-center'>
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -39,9 +43,9 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
             sizes='(max-width: 768px) 50vw, 25vw'
           />
         ) : (
-          <span className='text-sm text-gray-400'>بدون تصویر</span>
+          <span className='text-sm text-muted-foreground'>بدون تصویر</span>
         )}
-        {product.isAvailable === false && (
+        {unavailable && (
           <div className='absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded'>
             ناموجود
           </div>
@@ -49,14 +53,22 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
       </div>
 
       <div className='p-3 flex flex-col gap-1.5 flex-1 text-right'>
-        <h3 className='font-medium text-sm line-clamp-2'>{product.name}</h3>
-        {product.categoryName && <p className='text-xs text-gray-500'>{product.categoryName}</p>}
-        {product.description && (
-          <p className='text-xs text-gray-600 line-clamp-2'>{product.description}</p>
+        <h3 className='font-medium text-sm line-clamp-2 text-foreground'>{product.name}</h3>
+        {product.categoryName && (
+          <p className='text-xs text-muted-foreground'>{product.categoryName}</p>
         )}
-        <p className='mt-auto pt-2 font-bold text-sm text-zinc-800'>
+        {product.description && (
+          <p className='text-xs text-muted-foreground line-clamp-2'>{product.description}</p>
+        )}
+        <p className='mt-auto pt-2 font-bold text-sm text-foreground'>
           {formatPrice(product.basePrice)}
         </p>
+        <AddToCartButton
+          productId={product.id}
+          merchantId={product.merchantId || merchantId}
+          merchantName={product.merchantName || merchantName}
+          disabled={unavailable}
+        />
       </div>
     </article>
   );
@@ -64,12 +76,12 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
 
 export function ShopProductCardSkeleton() {
   return (
-    <div className='border border-[rgb(147,147,147)] rounded-lg overflow-hidden animate-pulse'>
-      <div className='aspect-[4/3] bg-gray-200' />
+    <div className='border border-border rounded-lg overflow-hidden animate-pulse bg-card'>
+      <div className='aspect-[4/3] bg-muted' />
       <div className='p-3 space-y-2'>
-        <div className='h-4 bg-gray-200 rounded w-3/4' />
-        <div className='h-3 bg-gray-200 rounded w-1/2' />
-        <div className='h-4 bg-gray-200 rounded w-2/3 mt-4' />
+        <div className='h-4 bg-muted rounded w-3/4' />
+        <div className='h-3 bg-muted rounded w-1/2' />
+        <div className='h-4 bg-muted rounded w-2/3 mt-4' />
       </div>
     </div>
   );

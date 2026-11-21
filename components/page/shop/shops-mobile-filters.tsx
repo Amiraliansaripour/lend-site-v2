@@ -58,7 +58,7 @@ export function ShopsMobileFilters({
       <button
         type='button'
         onClick={() => setIsTypeOpen(true)}
-        className='flex-1 bg-white rounded-lg shadow-md py-3 px-4 text-center'
+        className='flex-1 bg-card text-card-foreground border border-border rounded-lg shadow-md py-3 px-4 text-center'
       >
         <span className='text-sm font-medium'>نوع فروشگاه</span>
       </button>
@@ -66,7 +66,7 @@ export function ShopsMobileFilters({
       <button
         type='button'
         onClick={() => setIsCategoryOpen(true)}
-        className='flex-1 bg-white rounded-lg shadow-md py-3 px-4 text-center'
+        className='flex-1 bg-card text-card-foreground border border-border rounded-lg shadow-md py-3 px-4 text-center'
       >
         <span className='text-sm font-medium'>
           دسته‌بندی
@@ -77,20 +77,20 @@ export function ShopsMobileFilters({
       {isTypeOpen && (
         <div className='fixed inset-0 z-50 flex items-end'>
           <div className='absolute inset-0 bg-black/50' onClick={() => setIsTypeOpen(false)} />
-          <div className='relative w-full bg-white rounded-t-3xl p-6'>
+          <div className='relative w-full bg-card text-card-foreground rounded-t-3xl p-6 border-t border-border'>
             <div className='flex items-center justify-between mb-4'>
-              <h3 className='text-lg font-semibold'>نوع فروشگاه</h3>
+              <h3 className='text-lg font-semibold text-foreground'>نوع فروشگاه</h3>
               <button
                 type='button'
                 onClick={() => setIsTypeOpen(false)}
-                className='p-1 hover:bg-gray-100 rounded-full'
+                className='p-1 hover:bg-muted rounded-full'
               >
                 <X className='w-5 h-5' />
               </button>
             </div>
             <div className='flex flex-col gap-3'>
-              <label className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-gray-50 rounded-lg'>
-                <span className='text-sm'>آنلاین</span>
+              <label className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-muted rounded-lg'>
+                <span className='text-sm text-foreground'>آنلاین</span>
                 <input
                   type='checkbox'
                   checked={onlineEnabled}
@@ -98,8 +98,8 @@ export function ShopsMobileFilters({
                   className='w-4 h-4'
                 />
               </label>
-              <label className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-gray-50 rounded-lg'>
-                <span className='text-sm'>حضوری</span>
+              <label className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-muted rounded-lg'>
+                <span className='text-sm text-foreground'>حضوری</span>
                 <input
                   type='checkbox'
                   checked={physicalEnabled}
@@ -118,29 +118,31 @@ export function ShopsMobileFilters({
       {isCategoryOpen && (
         <div className='fixed inset-0 z-50 flex items-end'>
           <div className='absolute inset-0 bg-black/50' onClick={() => setIsCategoryOpen(false)} />
-          <div className='relative w-full bg-white rounded-t-3xl p-6 max-h-[80vh] flex flex-col'>
+          <div className='relative w-full bg-card text-card-foreground rounded-t-3xl p-6 max-h-[80vh] flex flex-col border-t border-border'>
             <div className='flex items-center justify-between mb-4'>
-              <h3 className='text-lg font-semibold'>دسته‌بندی</h3>
+              <h3 className='text-lg font-semibold text-foreground'>دسته‌بندی</h3>
               <button
                 type='button'
                 onClick={() => setIsCategoryOpen(false)}
-                className='p-1 hover:bg-gray-100 rounded-full'
+                className='p-1 hover:bg-muted rounded-full'
               >
                 <X className='w-5 h-5' />
               </button>
             </div>
             <div className='flex flex-col gap-1 overflow-y-auto flex-1'>
               {isCategoriesLoading ? (
-                <p className='text-sm text-gray-400 py-4 text-center'>در حال بارگذاری...</p>
+                <p className='text-sm text-muted-foreground py-4 text-center'>در حال بارگذاری...</p>
               ) : categories.length === 0 ? (
-                <p className='text-sm text-gray-400 py-4 text-center'>دسته‌بندی‌ای یافت نشد</p>
+                <p className='text-sm text-muted-foreground py-4 text-center'>
+                  دسته‌بندی‌ای یافت نشد
+                </p>
               ) : (
                 categories.map(category => (
                   <label
                     key={category.id}
-                    className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-gray-50 rounded-lg gap-3'
+                    className='flex items-center justify-between cursor-pointer py-3 px-4 hover:bg-muted rounded-lg gap-3'
                   >
-                    <span className='text-sm text-right'>{category.name}</span>
+                    <span className='text-sm text-right text-foreground'>{category.name}</span>
                     <input
                       type='checkbox'
                       checked={selectedCategories.includes(category.id)}

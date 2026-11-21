@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+
 import { Breadcrumbs, PageContainer } from '@/components/page-container';
 import { PageContent } from '@/components/page-content';
 import { CartWorkflowPage } from '@/components/page/cart/cart-workflow-page';
@@ -13,7 +15,15 @@ export default function CartPage() {
   return (
     <PageContainer breadcrumbs={breadcrumbs}>
       <PageContent title='سبد خرید کاربر'>
-        <CartWorkflowPage />
+        <Suspense
+          fallback={
+            <div className='py-16 text-center text-sm text-muted-foreground'>
+              در حال بارگذاری سبد خرید...
+            </div>
+          }
+        >
+          <CartWorkflowPage />
+        </Suspense>
       </PageContent>
     </PageContainer>
   );

@@ -7,12 +7,16 @@ type ShopProductListProps = {
   products: CategoryProduct[];
   isLoading?: boolean;
   hasSelectedCategory?: boolean;
+  merchantId: string;
+  merchantName?: string | null;
 };
 
 export function ShopProductList({
   products,
   isLoading,
   hasSelectedCategory = true,
+  merchantId,
+  merchantName,
 }: ShopProductListProps) {
   if (isLoading) {
     return (
@@ -26,7 +30,7 @@ export function ShopProductList({
 
   if (!hasSelectedCategory) {
     return (
-      <div className='flex items-center justify-center min-h-[200px] text-gray-500 text-sm'>
+      <div className='flex items-center justify-center min-h-[200px] text-muted-foreground text-sm'>
         یک دسته‌بندی را انتخاب کنید
       </div>
     );
@@ -36,7 +40,7 @@ export function ShopProductList({
 
   if (safeProducts.length === 0) {
     return (
-      <div className='flex items-center justify-center min-h-[200px] text-gray-500 text-sm'>
+      <div className='flex items-center justify-center min-h-[200px] text-muted-foreground text-sm'>
         محصولی در این دسته وجود ندارد
       </div>
     );
@@ -45,7 +49,14 @@ export function ShopProductList({
   return (
     <div className='grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4'>
       {safeProducts.map(product =>
-        product?.id ? <ShopProductCard key={product.id} product={product} /> : null,
+        product?.id ? (
+          <ShopProductCard
+            key={product.id}
+            product={product}
+            merchantId={merchantId}
+            merchantName={merchantName}
+          />
+        ) : null,
       )}
     </div>
   );

@@ -1,18 +1,18 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
   CircleDashed,
   CreditCard,
   LoaderCircle,
-  MessagesSquare,
   Minus,
-  PackageCheck,
   Plus,
   ShoppingBasket,
   Sparkles,
+  Store,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -20,202 +20,206 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  notifyCartContextChanged,
+  useHydratedCartContext,
+  useSetCartContext,
+  useSetCartType,
+} from '@/hooks/use-cart-context';
+import { getShopImageUrl } from '@/lib/shop-utils';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-
-type UserFlowStep = 'idle' | 'submitted' | 'under-review' | 'approved' | 'rejected';
-
-type CartItem = {
-  id: string;
-  title: string;
-  sku: string;
-  brand: string;
-  price: number;
-  qty: number;
-  image: string;
-};
-
-const SHIPPING_FEE = 1_450_000;
-const SERVICE_FEE = 970_000;
-
-const INITIAL_ITEMS: CartItem[] = [
-  {
-    id: 'i1',
-    title: 'تلویزیون هوشمند ۵۵ اینچ UHD',
-    sku: 'TV-55-UHD',
-    brand: 'ParsVision',
-    price: 148_000_000,
-    qty: 1,
-    image: '/images/folderIcon.png',
-  },
-  {
-    id: 'i2',
-    title: 'ماشین لباسشویی ۹ کیلویی',
-    sku: 'WM-9KG-PLUS',
-    brand: 'Ariana',
-    price: 96_000_000,
-    qty: 1,
-    image: '/images/folderIcon.png',
-  },
-];
+import {
+  useCancelBasket,
+  useDeleteBasket,
+  usePayCashBasket,
+  useRemoveBasketItem,
+  useSubmitBasket,
+  useUpdateBasketItem,
+} from '@/mutations/basket';
+import { useBasket } from '@/queries/basket';
+import { useWalletInfo } from '@/queries/wallet';
+import { BasketType, type BasketTypeValue, isBasketType } from '@/types/basket';
+import { getBasketStatusInfo } from '@/utils/basket-status';
+import { setCartContext as persistCartContext } from '@/lib/cart-context';
 
 const TIMELINE_STEPS = [
-  { key: 'submit', label: 'ثبت درخواست', description: 'تکمیل سبد و ارسال درخواست خرید اعتباری' },
-  { key: 'review', label: 'بررسی فروشگاه', description: 'بررسی سبد خرید توسط فروشگاه' },
-  { key: 'admin', label: 'بررسی نهایی', description: 'تایید درخواست و تعیین شرایط اعتبار' },
-  { key: 'done', label: 'ادامه فرآیند', description: 'انتخاب طرح و تکمیل درخواست اعتبار' },
+  { key: 'submit', label: 'ثبت سبد', description: 'تکمیل سبد و ارسال برای تایید' },
+  { key: 'admin', label: 'بررسی ادمین', description: 'تایید یا رد توسط ادمین' },
+  { key: 'merchant', label: 'بررسی فروشگاه', description: 'تایید نهایی توسط فروشگاه' },
+  { key: 'done', label: 'پرداخت / ادامه', description: 'پرداخت نقدی یا تبدیل به درخواست اعتبار' },
 ] as const;
 
 function toToman(value: number) {
   return value.toLocaleString('fa-IR');
 }
 
-function UserStatusBadge({ step }: { step: UserFlowStep }) {
-  if (step === 'approved') {
+function resolveProductImage(path: string | null | undefined) {
+  if (!path) return '/images/folderIcon.png';
+  if (path.startsWith('http') || path.startsWith('/')) return path;
+  return getShopImageUrl(path) ?? '/images/folderIcon.png';
+}
+
+function StatusBadge({
+  status,
+  statusDisplay,
+}: {
+  status: number | string | null | undefined;
+  statusDisplay?: string | null;
+}) {
+  const info = getBasketStatusInfo(status, statusDisplay);
+
+  if (info.tone === 'success') {
     return (
-      <Badge className='bg-emerald-100 text-emerald-700 border border-emerald-300 hover:bg-emerald-100'>
+      <Badge className='bg-emerald-100 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:bg-emerald-500/20'>
         <CheckCircle2 className='size-3.5' />
-        تایید شد
+        {info.label}
       </Badge>
     );
   }
-  if (step === 'rejected') {
+
+  if (info.tone === 'error') {
     return (
-      <Badge className='bg-rose-100 text-rose-700 border border-rose-300 hover:bg-rose-100'>
+      <Badge className='bg-rose-100 text-rose-700 border border-rose-300 hover:bg-rose-100 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40 dark:hover:bg-rose-500/20'>
         <XCircle className='size-3.5' />
-        رد شد
+        {info.label}
       </Badge>
     );
   }
-  if (step === 'idle') {
+
+  if (info.tone === 'idle') {
     return (
       <Badge variant='outline'>
         <CircleDashed className='size-3.5' />
-        ثبت نشده
+        {info.label}
       </Badge>
     );
   }
+
   return (
-    <Badge className='bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-100'>
+    <Badge className='bg-amber-100 text-amber-700 border border-amber-300 hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 dark:hover:bg-amber-500/20'>
       <LoaderCircle className='size-3.5 animate-spin' />
-      در حال بررسی
+      {info.label}
     </Badge>
   );
 }
 
 function timelineStepState(
   stepKey: (typeof TIMELINE_STEPS)[number]['key'],
-  flow: UserFlowStep,
+  status: number | string | null | undefined,
+  statusDisplay?: string | null,
 ): 'done' | 'active' | 'pending' {
-  const order = ['submit', 'review', 'admin', 'done'] as const;
+  const info = getBasketStatusInfo(status, statusDisplay);
+  const key = info.key;
+
+  const order = ['submit', 'admin', 'merchant', 'done'] as const;
   const flowIndex =
-    flow === 'idle'
+    key === 'Draft' || key === 'Cancelled' || key === 'Unknown'
       ? -1
-      : flow === 'submitted'
-        ? 0
-        : flow === 'under-review'
-          ? 1
-          : flow === 'approved' || flow === 'rejected'
+      : key === 'PendingAdminApproval' || key === 'AdminRejected'
+        ? 1
+        : key === 'PendingMerchantApproval' || key === 'MerchantRejected'
+          ? 2
+          : key === 'MerchantApproved' || key === 'Paid'
             ? 3
             : 0;
-  const stepIndex = order.indexOf(stepKey);
 
-  if (flow === 'rejected' && stepKey === 'done') return 'pending';
+  const stepIndex = order.indexOf(stepKey);
+  const isRejected = key === 'AdminRejected' || key === 'MerchantRejected' || key === 'Cancelled';
+
+  if (isRejected && stepKey === 'done') return 'pending';
+  if (key === 'Draft' && stepKey === 'submit') return 'active';
   if (stepIndex < flowIndex) return 'done';
-  if (stepIndex === flowIndex || (flow === 'under-review' && stepKey === 'review')) return 'active';
-  if (flow === 'approved' && stepIndex <= 3) return 'done';
+  if (stepIndex === flowIndex) return 'active';
+  if ((key === 'MerchantApproved' || key === 'Paid') && stepIndex <= 3) return 'done';
   return 'pending';
 }
 
-export function CartWorkflowPage() {
-  const [items, setItems] = useState<CartItem[]>(INITIAL_ITEMS);
-  const [flow, setFlow] = useState<UserFlowStep>('idle');
-  const [rejectionReason, setRejectionReason] = useState('');
+function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTypeValue }) {
+  const { data: basket, isLoading, isError, refetch } = useBasket(merchantId, type);
+  const { data: wallets } = useWalletInfo();
+  const updateItem = useUpdateBasketItem();
+  const removeItem = useRemoveBasketItem();
+  const submitBasket = useSubmitBasket();
+  const payCash = usePayCashBasket();
+  const cancelBasket = useCancelBasket();
+  const deleteBasket = useDeleteBasket();
 
-  const itemsTotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.price * item.qty, 0),
-    [items],
-  );
-  const grandTotal = itemsTotal + SHIPPING_FEE + SERVICE_FEE;
-  const prepay = Math.round(grandTotal * 0.35);
-  const monthlyInstallment = Math.round((grandTotal - prepay) / 12);
+  useEffect(() => {
+    if (!basket?.merchantId) return;
+    persistCartContext({
+      merchantId: basket.merchantId,
+      merchantName: basket.merchantName,
+      type,
+    });
+    notifyCartContextChanged();
+  }, [basket?.merchantId, basket?.merchantName, type]);
 
-  const hasActiveRequest = flow !== 'idle';
-  const canCancelRequest = flow === 'submitted' || flow === 'under-review';
+  const items = useMemo(() => {
+    const raw = Array.isArray(basket?.items) ? basket.items : [];
+    const seen = new Set<string>();
+    return raw.filter(item => {
+      if (!item?.id || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [basket?.items]);
+  const statusInfo = getBasketStatusInfo(basket?.status, basket?.statusDisplay);
+  const canMutateItems = Boolean(basket?.canEdit);
+  const cashBalance = wallets?.cash ?? 0;
+  const hasEnoughCash = cashBalance >= (basket?.totalAmount ?? 0);
 
-  const changeQty = (id: string, delta: 1 | -1) => {
-    setItems(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, qty: Math.max(1, Math.min(5, item.qty + delta)) } : item,
-      ),
+  const changeQty = (itemId: string, quantity: number, note?: string | null) => {
+    if (!canMutateItems || quantity < 1) return;
+    updateItem.mutate({ basketItemId: itemId, quantity, note: note ?? undefined });
+  };
+
+  if (isLoading) {
+    return (
+      <div className='py-16 text-center text-sm text-muted-foreground'>
+        <LoaderCircle className='size-5 animate-spin mx-auto mb-2' />
+        در حال دریافت سبد خرید...
+      </div>
     );
-  };
+  }
 
-  const removeItem = (id: string) => {
-    setItems(prev => prev.filter(item => item.id !== id));
-  };
-
-  const submitCreditRequest = () => {
-    if (!items.length) {
-      toast.error('سبد خرید شما خالی است.');
-      return;
-    }
-    setFlow('submitted');
-    setRejectionReason('');
-    toast.success('درخواست خرید اعتباری ثبت شد.');
-  };
-
-  const submitCashOrder = () => {
-    if (!items.length) {
-      toast.error('سبد خرید شما خالی است.');
-      return;
-    }
-    toast.success('سفارش نقدی با موفقیت ثبت شد.');
-  };
-
-  const cancelRequest = () => {
-    setFlow('idle');
-    setRejectionReason('');
-    toast.message('درخواست خرید اعتباری لغو شد.');
-  };
-
-  const progressPercent = useMemo(() => {
-    if (flow === 'idle') return 0;
-    if (flow === 'submitted') return 25;
-    if (flow === 'under-review') return 55;
-    if (flow === 'approved') return 100;
-    if (flow === 'rejected') return 100;
-    return 0;
-  }, [flow]);
-
-  const statusMessage = useMemo(() => {
-    switch (flow) {
-      case 'idle':
-        return 'درخواستی برای خرید اعتباری ثبت نشده است.';
-      case 'submitted':
-        return 'درخواست شما ثبت شد و برای بررسی به فروشگاه ارسال شده است.';
-      case 'under-review':
-        return 'درخواست شما در حال بررسی است. پس از تعیین نتیجه، از طریق صندوق پیام مطلع می‌شوید.';
-      case 'approved':
-        return 'درخواست شما تایید شد. می‌توانید وارد مرحله انتخاب طرح و ثبت نهایی شوید.';
-      case 'rejected':
-        return rejectionReason || 'درخواست شما رد شد. جزئیات در صندوق پیام قابل مشاهده است.';
-    }
-  }, [flow, rejectionReason]);
+  if (isError || !basket) {
+    return (
+      <div className='py-16 text-center space-y-3'>
+        <p className='text-sm text-muted-foreground'>دریافت سبد با خطا مواجه شد.</p>
+        <Button type='button' variant='outline' size='sm' onClick={() => refetch()}>
+          تلاش مجدد
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className='space-y-4'>
       <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]'>
         <Card className='overflow-hidden'>
           <CardHeader className='border-b pb-4'>
-            <div className='flex items-center justify-between gap-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
               <CardTitle className='flex items-center gap-2 text-lg'>
                 <ShoppingBasket className='size-5 text-primary' />
-                سبد خرید
+                سبد {type === BasketType.Cash ? 'نقدی' : 'اعتباری'}
               </CardTitle>
-              <Badge variant='outline' className='text-xs'>
-                {items.length.toLocaleString('fa-IR')} کالا
-              </Badge>
+              <div className='flex items-center gap-2'>
+                {basket.merchantName && (
+                  <Badge variant='outline' className='text-xs gap-1'>
+                    <Store className='size-3' />
+                    {basket.merchantName}
+                  </Badge>
+                )}
+                <Badge variant='outline' className='text-xs'>
+                  {(basket.itemCount ?? items.length).toLocaleString('fa-IR')} کالا
+                </Badge>
+                {basket.basketNumber != null && (
+                  <Badge variant='secondary' className='text-xs'>
+                    #{basket.basketNumber.toLocaleString('fa-IR')}
+                  </Badge>
+                )}
+              </div>
             </div>
           </CardHeader>
           <CardContent className='p-0'>
@@ -224,6 +228,9 @@ export function CartWorkflowPage() {
                 <ShoppingBasket className='size-10 text-muted-foreground/40 mx-auto' />
                 <p className='font-medium'>سبد خرید خالی است</p>
                 <p className='text-sm text-muted-foreground'>برای ادامه، کالا به سبد اضافه کنید.</p>
+                <Button asChild variant='outline' size='sm' className='mt-2'>
+                  <Link href={`/shops/${merchantId}`}>مشاهده محصولات فروشگاه</Link>
+                </Button>
               </div>
             ) : (
               <div className='divide-y'>
@@ -234,33 +241,36 @@ export function CartWorkflowPage() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.image}
-                      alt={item.title}
+                      src={resolveProductImage(item.productImage)}
+                      alt={item.productName}
                       className='size-16 rounded-xl border bg-muted/20 object-cover shrink-0'
                     />
                     <div className='min-w-0 flex-1 space-y-1'>
-                      <p className='font-semibold truncate'>{item.title}</p>
+                      <p className='font-semibold truncate'>{item.productName}</p>
                       <p className='text-xs text-muted-foreground'>
-                        {item.brand} • {item.sku}
+                        {item.categoryName || '—'}
+                        {item.productCode != null ? ` • کد ${item.productCode}` : ''}
                       </p>
-                      <p className='text-sm font-medium text-primary'>{toToman(item.price)} ریال</p>
+                      <p className='text-sm font-medium text-primary'>
+                        {toToman(item.unitPrice)} ریال
+                      </p>
                     </div>
                     <div className='flex items-center gap-1 rounded-lg border bg-background p-1'>
                       <button
                         type='button'
-                        onClick={() => changeQty(item.id, -1)}
-                        disabled={hasActiveRequest}
+                        onClick={() => changeQty(item.id, item.quantity - 1, item.note)}
+                        disabled={!item.canEdit || !canMutateItems || updateItem.isPending}
                         className='size-7 grid place-items-center rounded-md hover:bg-muted transition-colors disabled:opacity-40'
                       >
                         <Minus className='size-3.5' />
                       </button>
                       <span className='w-7 text-center text-sm font-bold'>
-                        {item.qty.toLocaleString('fa-IR')}
+                        {item.quantity.toLocaleString('fa-IR')}
                       </span>
                       <button
                         type='button'
-                        onClick={() => changeQty(item.id, 1)}
-                        disabled={hasActiveRequest}
+                        onClick={() => changeQty(item.id, item.quantity + 1, item.note)}
+                        disabled={!item.canEdit || !canMutateItems || updateItem.isPending}
                         className='size-7 grid place-items-center rounded-md hover:bg-muted transition-colors disabled:opacity-40'
                       >
                         <Plus className='size-3.5' />
@@ -268,8 +278,8 @@ export function CartWorkflowPage() {
                     </div>
                     <button
                       type='button'
-                      onClick={() => removeItem(item.id)}
-                      disabled={hasActiveRequest}
+                      onClick={() => removeItem.mutate(item.id)}
+                      disabled={!item.canDelete || !canMutateItems || removeItem.isPending}
                       className='size-8 grid place-items-center rounded-lg text-rose-500 hover:bg-rose-50 transition-colors disabled:opacity-40'
                     >
                       <Trash2 className='size-4' />
@@ -287,55 +297,85 @@ export function CartWorkflowPage() {
           </CardHeader>
           <CardContent className='space-y-3 text-sm'>
             <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground'>مبلغ کالاها</span>
-              <span className='font-medium'>{toToman(itemsTotal)} ریال</span>
+              <span className='text-muted-foreground'>تعداد اقلام</span>
+              <span className='font-medium'>
+                {(basket.totalQuantity ?? 0).toLocaleString('fa-IR')}
+              </span>
             </div>
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground'>هزینه ارسال</span>
-              <span className='font-medium'>{toToman(SHIPPING_FEE)} ریال</span>
-            </div>
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground'>کارمزد خدمات</span>
-              <span className='font-medium'>{toToman(SERVICE_FEE)} ریال</span>
-            </div>
-            <div className='h-px bg-border my-2' />
             <div className='flex items-center justify-between text-base font-bold'>
               <span>جمع کل</span>
-              <span>{toToman(grandTotal)} ریال</span>
+              <span>{toToman(basket.totalAmount ?? 0)} ریال</span>
             </div>
 
-            <div className='rounded-xl bg-primary/5 border border-primary/20 p-3 mt-3'>
-              <p className='text-xs text-muted-foreground mb-2'>برآورد خرید اعتباری</p>
-              <div className='flex items-center justify-between text-sm'>
-                <span>پیش‌پرداخت</span>
-                <span className='font-semibold'>{toToman(prepay)} ریال</span>
+            {type === BasketType.Cash && (
+              <div className='rounded-xl bg-muted/40 border p-3 space-y-1'>
+                <p className='text-xs text-muted-foreground'>موجودی کیف نقدی</p>
+                <p className='font-semibold'>{toToman(cashBalance)} ریال</p>
+                {!hasEnoughCash && items.length > 0 && (
+                  <p className='text-xs text-rose-600'>موجودی برای پرداخت نقدی کافی نیست.</p>
+                )}
               </div>
-              <div className='flex items-center justify-between text-sm mt-1'>
-                <span>قسط ماهانه ۱۲ ماهه</span>
-                <span className='font-semibold'>{toToman(monthlyInstallment)} ریال</span>
-              </div>
-            </div>
+            )}
 
             <div className='grid gap-2 mt-4'>
-              <Button
-                type='button'
-                className='w-full'
-                onClick={submitCashOrder}
-                disabled={!items.length || hasActiveRequest}
-              >
-                <CreditCard className='size-4 ml-1' />
-                ثبت سفارش نقدی
-              </Button>
-              <Button
-                type='button'
-                variant='outline'
-                className='w-full'
-                onClick={submitCreditRequest}
-                disabled={!items.length || hasActiveRequest}
-              >
-                <Sparkles className='size-4 ml-1 text-primary' />
-                درخواست خرید اعتباری
-              </Button>
+              {basket.canSubmit && (
+                <Button
+                  type='button'
+                  className='w-full'
+                  disabled={!items.length || submitBasket.isPending}
+                  onClick={() => submitBasket.mutate({ basketId: basket.id })}
+                >
+                  <Sparkles className='size-4 ml-1' />
+                  ثبت نهایی و ارسال برای تایید
+                </Button>
+              )}
+
+              {type === BasketType.Cash && basket.canPayCash && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  className='w-full'
+                  disabled={!items.length || !hasEnoughCash || payCash.isPending}
+                  onClick={() => payCash.mutate(basket.id)}
+                >
+                  <CreditCard className='size-4 ml-1' />
+                  پرداخت نقدی از کیف پول
+                </Button>
+              )}
+
+              {basket.canConvertToRequest && basket.requestId && (
+                <Button type='button' variant='outline' className='w-full' asChild>
+                  <Link href={`/requests/request-credit?requestId=${basket.requestId}`}>
+                    ادامه درخواست اعتبار
+                  </Link>
+                </Button>
+              )}
+
+              {(statusInfo.key === 'Draft' ||
+                statusInfo.key === 'AdminRejected' ||
+                statusInfo.key === 'MerchantRejected') && (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  className='w-full text-rose-600'
+                  disabled={cancelBasket.isPending}
+                  onClick={() => cancelBasket.mutate({ basketId: basket.id, note: 'انصراف کاربر' })}
+                >
+                  لغو سبد
+                </Button>
+              )}
+
+              {basket.canDelete && (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  className='w-full text-muted-foreground'
+                  disabled={deleteBasket.isPending}
+                  onClick={() => deleteBasket.mutate(basket.id)}
+                >
+                  حذف سبد پیش‌نویس
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -343,69 +383,50 @@ export function CartWorkflowPage() {
 
       <Card className='overflow-hidden'>
         <CardHeader className='border-b pb-4'>
-          <CardTitle className='text-base'>وضعیت درخواست خرید اعتباری</CardTitle>
+          <CardTitle className='text-base'>وضعیت سبد</CardTitle>
         </CardHeader>
         <CardContent className='p-4 space-y-5'>
           <div className='rounded-full h-2 bg-muted overflow-hidden'>
             <div
               className={cn(
                 'h-full transition-all duration-500 ease-out',
-                flow === 'rejected' ? 'bg-rose-500' : 'bg-primary',
+                statusInfo.tone === 'error' ? 'bg-rose-500' : 'bg-primary',
               )}
-              style={{ width: `${progressPercent}%` }}
+              style={{ width: `${statusInfo.progress}%` }}
             />
           </div>
 
           <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]'>
             <div className='rounded-xl border p-4 space-y-3'>
               <div className='flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-2 font-medium'>
-                  <PackageCheck className='size-4 text-primary' />
-                  وضعیت جاری
-                </div>
-                <UserStatusBadge step={flow} />
+                <div className='font-medium'>وضعیت جاری</div>
+                <StatusBadge status={basket.status} statusDisplay={basket.statusDisplay} />
               </div>
 
               <div
                 className={cn(
-                  'rounded-lg border p-3 text-sm leading-6 transition-all duration-300',
-                  flow === 'approved'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : flow === 'rejected'
-                      ? 'bg-rose-50 border-rose-200 text-rose-800'
-                      : 'bg-muted/40 border-border text-muted-foreground',
+                  'rounded-lg border p-3 text-sm leading-6',
+                  statusInfo.tone === 'success' &&
+                    'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300',
+                  statusInfo.tone === 'error' &&
+                    'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-500/15 dark:border-rose-500/30 dark:text-rose-300',
+                  statusInfo.tone !== 'success' &&
+                    statusInfo.tone !== 'error' &&
+                    'bg-muted/40 border-border text-muted-foreground',
                 )}
               >
-                {statusMessage}
+                {basket.adminNote ||
+                  basket.merchantNote ||
+                  basket.statusDisplay ||
+                  statusInfo.label}
               </div>
-
-              {canCancelRequest && (
-                <Button size='sm' variant='outline' onClick={cancelRequest}>
-                  لغو درخواست
-                </Button>
-              )}
-
-              {flow === 'approved' && (
-                <Button size='sm' asChild>
-                  <Link href='/requests/request-credit'>ادامه و ثبت درخواست اعتبار</Link>
-                </Button>
-              )}
-
-              {flow === 'rejected' && (
-                <Button size='sm' variant='outline' asChild>
-                  <Link href='/messages'>
-                    <MessagesSquare className='size-4 ml-1' />
-                    مشاهده پیام‌ها
-                  </Link>
-                </Button>
-              )}
             </div>
 
             <div className='rounded-xl border p-4 space-y-3 bg-muted/20'>
               <p className='text-sm font-medium'>مراحل پیگیری</p>
               <div className='space-y-3'>
                 {TIMELINE_STEPS.map(step => {
-                  const state = timelineStepState(step.key, flow);
+                  const state = timelineStepState(step.key, basket.status, basket.statusDisplay);
                   return (
                     <div key={step.key} className='flex items-start gap-2.5'>
                       <div
@@ -445,6 +466,100 @@ export function CartWorkflowPage() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+export function CartWorkflowPage() {
+  const searchParams = useSearchParams();
+  const merchantFromUrl = searchParams.get('merchantId');
+  const typeFromUrl = searchParams.get('type');
+  const { context: stored } = useHydratedCartContext();
+  const setCartContext = useSetCartContext();
+  const setCartType = useSetCartType();
+
+  const [merchantId, setMerchantId] = useState<string | null>(null);
+  const [merchantName, setMerchantName] = useState<string | null>(null);
+  const [type, setType] = useState<BasketTypeValue>(BasketType.Cash);
+
+  useEffect(() => {
+    const nextMerchantId = merchantFromUrl || stored?.merchantId || null;
+    const nextType =
+      typeFromUrl === BasketType.Credit || typeFromUrl === BasketType.Cash
+        ? typeFromUrl
+        : stored?.type || BasketType.Cash;
+
+    setMerchantId(nextMerchantId);
+    setMerchantName(stored?.merchantName ?? null);
+    setType(nextType);
+
+    if (nextMerchantId) {
+      setCartContext({
+        merchantId: nextMerchantId,
+        merchantName: stored?.merchantName,
+        type: nextType,
+      });
+    }
+  }, [
+    merchantFromUrl,
+    typeFromUrl,
+    stored?.merchantId,
+    stored?.merchantName,
+    stored?.type,
+    setCartContext,
+  ]);
+
+  const handleTypeChange = (next: string) => {
+    const nextType = isBasketType(next, BasketType.Credit) ? BasketType.Credit : BasketType.Cash;
+    setType(nextType);
+    setCartType(nextType);
+  };
+
+  const emptyState = useMemo(
+    () => (
+      <Card>
+        <CardContent className='py-16 text-center space-y-3'>
+          <ShoppingBasket className='size-12 text-muted-foreground/40 mx-auto' />
+          <p className='font-medium'>هنوز فروشگاهی برای سبد انتخاب نشده است</p>
+          <p className='text-sm text-muted-foreground'>
+            از صفحه فروشگاه‌ها کالا را به سبد نقدی یا اعتباری اضافه کنید.
+          </p>
+          <Button asChild>
+            <Link href='/shops'>مشاهده فروشگاه‌ها</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    ),
+    [],
+  );
+
+  if (!merchantId) return emptyState;
+
+  return (
+    <div className='space-y-4'>
+      {(merchantName || merchantId) && (
+        <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+          <div className='flex items-center gap-2 text-muted-foreground'>
+            <Store className='size-4' />
+            <span>فروشگاه فعال:</span>
+            <span className='font-medium text-foreground'>{merchantName || merchantId}</span>
+          </div>
+          <Button asChild variant='outline' size='sm'>
+            <Link href={`/shops/${merchantId}`}>افزودن کالای بیشتر</Link>
+          </Button>
+        </div>
+      )}
+
+      <Tabs value={type} onValueChange={handleTypeChange}>
+        <TabsList>
+          <TabsTrigger value={BasketType.Cash}>سبد نقدی</TabsTrigger>
+          <TabsTrigger value={BasketType.Credit}>سبد اعتباری</TabsTrigger>
+        </TabsList>
+        {/* Mount only the active basket so Cash/Credit lists never stack. */}
+        <TabsContent value={type} forceMount={false}>
+          <BasketPanel merchantId={merchantId} type={type} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

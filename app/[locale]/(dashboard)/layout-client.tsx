@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { CartHeaderButton } from '@/components/cart-header-button';
 import { PageEnter } from '@/components/motion/page-enter';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import { Link } from '@/i18n/navigation';
@@ -45,7 +46,10 @@ export function DashboardLayoutClient({ children }: { children: React.ReactNode 
                 پنل کاربری
               </span>
             </div>
-            <ThemeToggle compact />
+            <div className='flex items-center gap-1.5'>
+              <CartHeaderButton compact />
+              <ThemeToggle compact />
+            </div>
           </header>
 
           <PageEnter className='min-w-0 overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0'>

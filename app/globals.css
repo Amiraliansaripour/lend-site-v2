@@ -439,11 +439,17 @@ html body {
   html.dark .text-gray-900,
   html.dark .text-gray-800,
   html.dark .text-slate-900,
-  html.dark .text-slate-800 {
+  html.dark .text-slate-800,
+  html.dark .text-zinc-900,
+  html.dark .text-zinc-800,
+  html.dark .text-neutral-900,
+  html.dark .text-neutral-800 {
     color: var(--foreground);
   }
   html.dark .text-gray-700,
-  html.dark .text-slate-700 {
+  html.dark .text-slate-700,
+  html.dark .text-zinc-700,
+  html.dark .text-neutral-700 {
     color: color-mix(in oklab, var(--foreground) 82%, transparent);
   }
   html.dark .text-gray-600,
@@ -451,7 +457,18 @@ html body {
   html.dark .text-gray-400,
   html.dark .text-slate-600,
   html.dark .text-slate-500,
-  html.dark .text-slate-400 {
+  html.dark .text-slate-400,
+  html.dark .text-zinc-600,
+  html.dark .text-zinc-500,
+  html.dark .text-zinc-400,
+  html.dark .text-neutral-600,
+  html.dark .text-neutral-500,
+  html.dark .text-neutral-400 {
+    color: var(--muted-foreground);
+  }
+  html.dark .text-\[\#686868\],
+  html.dark .text-\[\#6B7280\],
+  html.dark .text-\[\#4B5563\] {
     color: var(--muted-foreground);
   }
   html.dark .hover\:text-black:hover,
@@ -462,12 +479,17 @@ html body {
   html.dark .border-gray-200,
   html.dark .border-gray-300,
   html.dark .border-slate-200,
-  html.dark .border-slate-300 {
+  html.dark .border-slate-300,
+  html.dark .border-zinc-200,
+  html.dark .border-zinc-300 {
     border-color: var(--border);
   }
   html.dark .border-\[\#e2e8f0\],
   html.dark .border-\[\#e8eef7\],
-  html.dark .border-\[\#eef2f7\] {
+  html.dark .border-\[\#eef2f7\],
+  html.dark .border-\[\#BEBEBE\],
+  html.dark .border-\[\#A9A9A9\],
+  html.dark .border-\[rgb\(147\,147\,147\)\] {
     border-color: var(--border);
   }
   html.dark .bg-\[\#f8faff\],
@@ -498,6 +520,15 @@ html body {
   html.dark .text-blue-500,
   html.dark .text-blue-400 {
     color: #93c5fd;
+  }
+  html.dark .bg-purple-50,
+  html.dark .bg-purple-100 {
+    background-color: color-mix(in oklab, var(--primary) 18%, var(--card));
+  }
+  html.dark .text-purple-primary,
+  html.dark .text-purple-600,
+  html.dark .text-purple-700 {
+    color: var(--primary);
   }
   html.dark .bg-green-50,
   html.dark .data-\[active\=true\]\:bg-red-50[data-active='true'] {

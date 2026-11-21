@@ -46,7 +46,7 @@ function CategoryNode({
       <div
         className={cn(
           'flex items-center gap-1 rounded-md transition-colors',
-          isSelected && 'bg-purple-50',
+          isSelected && 'bg-primary/15 dark:bg-primary/25',
         )}
         style={{ paddingRight: `${depth * 12}px` }}
       >
@@ -54,15 +54,11 @@ function CategoryNode({
           <button
             type='button'
             onClick={() => onToggle(category.id)}
-            className='shrink-0 p-1.5 hover:bg-gray-100 rounded-md'
+            className='shrink-0 p-1.5 hover:bg-muted rounded-md text-muted-foreground'
             aria-expanded={isExpanded}
             aria-label={isExpanded ? 'بستن' : 'باز کردن'}
           >
-            {isExpanded ? (
-              <ChevronDown className='w-4 h-4 text-[#686868]' />
-            ) : (
-              <ChevronLeft className='w-4 h-4 text-[#686868]' />
-            )}
+            {isExpanded ? <ChevronDown className='w-4 h-4' /> : <ChevronLeft className='w-4 h-4' />}
           </button>
         ) : (
           <span className='w-7 shrink-0' />
@@ -72,8 +68,8 @@ function CategoryNode({
           type='button'
           onClick={() => onSelect(category.id)}
           className={cn(
-            'flex-1 text-right py-2 px-2 rounded-md text-sm transition-colors hover:bg-gray-50',
-            isSelected && 'text-purple-primary font-medium',
+            'flex-1 text-right py-2 px-2 rounded-md text-sm transition-colors text-foreground hover:bg-muted/80',
+            isSelected && 'text-primary font-semibold',
           )}
         >
           {category.name}
@@ -140,7 +136,7 @@ export function ShopCategoryTree({
     return (
       <div className={cn('space-y-3 p-2', className)}>
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className='h-8 bg-gray-100 rounded-md animate-pulse' />
+          <div key={i} className='h-8 bg-muted rounded-md animate-pulse' />
         ))}
       </div>
     );
@@ -148,7 +144,7 @@ export function ShopCategoryTree({
 
   if (activeCategories.length === 0) {
     return (
-      <div className={cn('text-sm text-gray-500 text-right py-4 px-2', className)}>
+      <div className={cn('text-sm text-muted-foreground text-right py-4 px-2', className)}>
         دسته‌بندی‌ای یافت نشد
       </div>
     );

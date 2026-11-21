@@ -16,9 +16,10 @@ import {
 
 type ShopCatalogProps = {
   merchantId: string;
+  merchantName?: string | null;
 };
 
-function ShopCatalogContent({ merchantId }: ShopCatalogProps) {
+function ShopCatalogContent({ merchantId, merchantName }: ShopCatalogProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
@@ -69,13 +70,13 @@ function ShopCatalogContent({ merchantId }: ShopCatalogProps) {
 
   return (
     <section className='mb-12'>
-      <h2 className='text-xl font-bold mb-6 text-right'>محصولات فروشگاه</h2>
+      <h2 className='text-xl font-bold mb-6 text-right text-foreground'>محصولات فروشگاه</h2>
 
       <div className='flex flex-col lg:flex-row gap-6 items-start'>
         {/* Desktop sidebar */}
         <aside className='hidden lg:block w-full max-w-[300px] shrink-0'>
-          <div className='rounded-2xl border border-[#BEBEBE] bg-white p-4 sticky top-4'>
-            <h3 className='text-base font-medium mb-3 text-right border-b border-[#A9A9A9] pb-2'>
+          <div className='rounded-2xl border border-border bg-card p-4 sticky top-4'>
+            <h3 className='text-base font-medium mb-3 text-right border-b border-border pb-2 text-foreground'>
               دسته‌بندی
             </h3>
             {isTreeError ? (
@@ -96,18 +97,18 @@ function ShopCatalogContent({ merchantId }: ShopCatalogProps) {
           <button
             type='button'
             onClick={() => setIsMobileTreeOpen(v => !v)}
-            className='w-full flex items-center justify-between rounded-xl border border-[#BEBEBE] bg-white px-4 py-3 text-right'
+            className='w-full flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-right text-foreground'
           >
             <span className='font-medium text-sm'>دسته‌بندی</span>
             <ChevronDown
               className={cn(
-                'w-4 h-4 text-[#686868] transition-transform',
+                'w-4 h-4 text-muted-foreground transition-transform',
                 isMobileTreeOpen && 'rotate-180',
               )}
             />
           </button>
           {isMobileTreeOpen && (
-            <div className='mt-2 rounded-xl border border-[#BEBEBE] bg-white p-3 max-h-[320px] overflow-y-auto'>
+            <div className='mt-2 rounded-xl border border-border bg-card p-3 max-h-[320px] overflow-y-auto'>
               {isTreeError ? (
                 <p className='text-sm text-red-500 text-right py-2'>خطا در دریافت دسته‌بندی‌ها</p>
               ) : (
@@ -128,6 +129,8 @@ function ShopCatalogContent({ merchantId }: ShopCatalogProps) {
             products={products ?? []}
             isLoading={isProductsLoading}
             hasSelectedCategory={!!selectedCategoryId}
+            merchantId={merchantId}
+            merchantName={merchantName}
           />
         </div>
       </div>
@@ -151,12 +154,12 @@ function ShopCatalogFallback() {
   );
 }
 
-export function ShopCatalog({ merchantId }: ShopCatalogProps) {
+export function ShopCatalog({ merchantId, merchantName }: ShopCatalogProps) {
   if (!merchantId) return null;
 
   return (
     <Suspense fallback={<ShopCatalogFallback />}>
-      <ShopCatalogContent merchantId={merchantId} />
+      <ShopCatalogContent merchantId={merchantId} merchantName={merchantName} />
     </Suspense>
   );
 }
