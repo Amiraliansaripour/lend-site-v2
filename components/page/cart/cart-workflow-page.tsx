@@ -556,7 +556,7 @@ export function CartWorkflowPage() {
           <TabsTrigger value={BasketType.Credit}>سبد اعتباری</TabsTrigger>
         </TabsList>
         {/* Mount only the active basket so Cash/Credit lists never stack. */}
-        <TabsContent value={type} forceMount={false}>
+        <TabsContent value={type}>
           <BasketPanel merchantId={merchantId} type={type} />
         </TabsContent>
       </Tabs>
