@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 // * sonner
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ import { base64ToDataUrl } from '@/utils/convert';
 
 // * cookies
 import { accessToken } from '@/lib/auth/client/cookies';
+import { getSafeCallbackUrl } from '@/lib/auth/callback-url';
 import { BrandName } from '@/components/brand-text';
 
 // * components
@@ -49,6 +51,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
   const [canResend, setCanResend] = useState(false);
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = getSafeCallbackUrl(
+    searchParams.get('callBackUrl') || searchParams.get('callbackUrl'),
+  );
 
   const {
     data: captchaData,
@@ -136,7 +142,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
               toast.success(response.message || 'ورود با موفقیت انجام شد');
               accessToken.set(response.data.access_token);
               localStorage.setItem('USER_INFO', JSON.stringify(response.data));
-              router.push('/');
+              router.push(callbackUrl ?? '/');
             },
           },
         );

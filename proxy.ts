@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import createMiddleware from 'next-intl/middleware';
 
@@ -6,6 +6,7 @@ import { routing, isLocale } from '@/i18n/routing';
 
 // * constants
 import { ACCESS_TOKEN_KEY } from '@/lib/auth/constants/cookies';
+import { isPanelPath } from '@/lib/panel-routes';
 
 const SENTRY_TUNNEL_PATH = '/monitoring';
 
@@ -17,22 +18,28 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-pathname', pathname);
+  requestHeaders.set('x-search', request.nextUrl.search);
+  const requestWithPath = new NextRequest(request, { headers: requestHeaders });
+
   const i18nProxy = createMiddleware(routing);
-  const response = i18nProxy(request);
+  const response = i18nProxy(requestWithPath);
 
   const [maybeLocale, ...pathSegments] = pathname.split('/').filter(Boolean);
 
   if (isLocale(maybeLocale)) {
-    const localePath = `/${pathSegments.join('/')}`;
-    const isDashboard = localePath.startsWith('/dashboard');
+    const localePath = pathSegments.length ? `/${pathSegments.join('/')}` : '/';
 
-    if (!isDashboard) return response;
+    if (!isPanelPath(localePath)) return response;
 
     const accessToken = request.cookies.get(ACCESS_TOKEN_KEY)?.value;
-    const authenticated = accessToken !== undefined;
-    if (authenticated) return response;
+    if (accessToken !== undefined) return response;
 
-    return NextResponse.redirect(new URL('/login', request.url));
+    const callBackUrl = `${localePath}${request.nextUrl.search}`;
+    const loginUrl = new URL(`/${maybeLocale}/login`, request.url);
+    loginUrl.searchParams.set('callBackUrl', callBackUrl);
+    return NextResponse.redirect(loginUrl);
   }
 
   return response;
