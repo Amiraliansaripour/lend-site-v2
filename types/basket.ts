@@ -113,7 +113,16 @@ export type UpdateBasketItemPayload = {
 
 export type SubmitBasketPayload = {
   basketId: string;
-  note?: string;
+  type: BasketTypeValue;
+  /** Always sent to the API (empty string when unused). */
+  userNote: string;
+};
+
+/** Wire payload for POST /Basket/Submit — `type` must be the numeric enum. */
+export type SubmitBasketRequest = {
+  basketId: string;
+  type: (typeof BasketTypeCode)[keyof typeof BasketTypeCode];
+  userNote: string;
 };
 
 export type BasketReviewPayload = {

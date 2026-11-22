@@ -9,6 +9,7 @@ import type {
   BasketTypeValue,
   BooleanResult,
   SubmitBasketPayload,
+  SubmitBasketRequest,
   UpdateBasketItemPayload,
 } from '@/types/basket';
 import { toBasketTypeCode } from '@/types/basket';
@@ -67,7 +68,13 @@ export const canEditBasket = async (basketId: string) => {
 };
 
 export const submitBasket = async (payload: SubmitBasketPayload) => {
-  const resp = await api.post<SubmitBasketPayload, APIResult<Basket>>('/Basket/Submit', payload);
+  const body: SubmitBasketRequest = {
+    basketId: payload.basketId,
+    type: toBasketTypeCode(payload.type),
+    userNote: payload.userNote?.trim() ?? '',
+  };
+
+  const resp = await api.post<SubmitBasketRequest, APIResult<Basket>>('/Basket/Submit', body);
   return unwrap(resp.data);
 };
 

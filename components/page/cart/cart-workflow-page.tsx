@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import {
   notifyCartContextChanged,
   useHydratedCartContext,
@@ -144,6 +145,7 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
   const payCash = usePayCashBasket();
   const cancelBasket = useCancelBasket();
   const deleteBasket = useDeleteBasket();
+  const [userNote, setUserNote] = useState('');
 
   useEffect(() => {
     if (!basket?.merchantId) return;
@@ -154,6 +156,10 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
     });
     notifyCartContextChanged();
   }, [basket?.merchantId, basket?.merchantName, type]);
+
+  useEffect(() => {
+    setUserNote(basket?.userNote ?? '');
+  }, [basket?.id, basket?.userNote]);
 
   const items = useMemo(() => {
     const raw = Array.isArray(basket?.items) ? basket.items : [];
@@ -317,13 +323,35 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
               </div>
             )}
 
+            {basket.canSubmit && (
+              <div className='space-y-1.5 pt-1'>
+                <label htmlFor='basket-user-note' className='text-xs text-muted-foreground'>
+                  یادداشت (اختیاری)
+                </label>
+                <Textarea
+                  id='basket-user-note'
+                  value={userNote}
+                  onChange={e => setUserNote(e.target.value)}
+                  placeholder='توضیحات یا یادداشت برای بررسی...'
+                  rows={3}
+                  className='resize-none text-sm'
+                />
+              </div>
+            )}
+
             <div className='grid gap-2 mt-4'>
               {basket.canSubmit && (
                 <Button
                   type='button'
                   className='w-full'
                   disabled={!items.length || submitBasket.isPending}
-                  onClick={() => submitBasket.mutate({ basketId: basket.id })}
+                  onClick={() =>
+                    submitBasket.mutate({
+                      basketId: basket.id,
+                      type,
+                      userNote: userNote.trim(),
+                    })
+                  }
                 >
                   <Sparkles className='size-4 ml-1' />
                   ثبت نهایی و ارسال برای تایید
