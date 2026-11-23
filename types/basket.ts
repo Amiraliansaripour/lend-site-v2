@@ -14,15 +14,31 @@ export const BasketTypeCode = {
 export const BasketStatus = {
   Draft: 'Draft',
   PendingAdminApproval: 'PendingAdminApproval',
+  AdminApproved: 'AdminApproved',
   AdminRejected: 'AdminRejected',
   PendingMerchantApproval: 'PendingMerchantApproval',
   MerchantApproved: 'MerchantApproved',
   MerchantRejected: 'MerchantRejected',
-  Paid: 'Paid',
+  ConvertedToRequest: 'ConvertedToRequest',
   Cancelled: 'Cancelled',
+  Paid: 'Paid',
 } as const;
 
 export type BasketStatusValue = (typeof BasketStatus)[keyof typeof BasketStatus];
+
+/** Numeric values as returned by the API (C# enum). */
+export const BasketStatusCode = {
+  Draft: 0,
+  PendingAdminApproval: 1,
+  AdminApproved: 2,
+  AdminRejected: 3,
+  PendingMerchantApproval: 4,
+  MerchantApproved: 5,
+  MerchantRejected: 6,
+  ConvertedToRequest: 7,
+  Cancelled: 8,
+  Paid: 9,
+} as const;
 
 export type BasketItem = {
   id: string;

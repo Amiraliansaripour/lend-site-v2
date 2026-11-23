@@ -119,9 +119,9 @@ function timelineStepState(
       ? -1
       : key === 'PendingAdminApproval' || key === 'AdminRejected'
         ? 1
-        : key === 'PendingMerchantApproval' || key === 'MerchantRejected'
+        : key === 'AdminApproved' || key === 'PendingMerchantApproval' || key === 'MerchantRejected'
           ? 2
-          : key === 'MerchantApproved' || key === 'Paid'
+          : key === 'MerchantApproved' || key === 'Paid' || key === 'ConvertedToRequest'
             ? 3
             : 0;
 
@@ -132,7 +132,12 @@ function timelineStepState(
   if (key === 'Draft' && stepKey === 'submit') return 'active';
   if (stepIndex < flowIndex) return 'done';
   if (stepIndex === flowIndex) return 'active';
-  if ((key === 'MerchantApproved' || key === 'Paid') && stepIndex <= 3) return 'done';
+  if (
+    (key === 'MerchantApproved' || key === 'Paid' || key === 'ConvertedToRequest') &&
+    stepIndex <= 3
+  ) {
+    return 'done';
+  }
   return 'pending';
 }
 

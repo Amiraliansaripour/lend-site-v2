@@ -1,4 +1,4 @@
-import { BasketStatus, type BasketStatusValue } from '@/types/basket';
+import { BasketStatus, BasketStatusCode, type BasketStatusValue } from '@/types/basket';
 
 type StatusVisual = {
   key: BasketStatusValue | 'Unknown';
@@ -16,9 +16,15 @@ const STATUS_BY_NAME: Record<string, StatusVisual> = {
   },
   [BasketStatus.PendingAdminApproval]: {
     key: BasketStatus.PendingAdminApproval,
-    label: 'در انتظار تایید ادمین',
+    label: 'در انتظار تأیید ادمین',
     tone: 'pending',
-    progress: 35,
+    progress: 25,
+  },
+  [BasketStatus.AdminApproved]: {
+    key: BasketStatus.AdminApproved,
+    label: 'تأیید شده توسط ادمین',
+    tone: 'success',
+    progress: 40,
   },
   [BasketStatus.AdminRejected]: {
     key: BasketStatus.AdminRejected,
@@ -28,15 +34,15 @@ const STATUS_BY_NAME: Record<string, StatusVisual> = {
   },
   [BasketStatus.PendingMerchantApproval]: {
     key: BasketStatus.PendingMerchantApproval,
-    label: 'در انتظار تایید فروشگاه',
+    label: 'در انتظار تأیید فروشگاه',
     tone: 'pending',
-    progress: 65,
+    progress: 55,
   },
   [BasketStatus.MerchantApproved]: {
     key: BasketStatus.MerchantApproved,
-    label: 'تایید فروشگاه',
+    label: 'تأیید شده توسط فروشگاه',
     tone: 'success',
-    progress: 85,
+    progress: 75,
   },
   [BasketStatus.MerchantRejected]: {
     key: BasketStatus.MerchantRejected,
@@ -44,9 +50,9 @@ const STATUS_BY_NAME: Record<string, StatusVisual> = {
     tone: 'error',
     progress: 100,
   },
-  [BasketStatus.Paid]: {
-    key: BasketStatus.Paid,
-    label: 'پرداخت شده',
+  [BasketStatus.ConvertedToRequest]: {
+    key: BasketStatus.ConvertedToRequest,
+    label: 'تبدیل شده به درخواست',
     tone: 'success',
     progress: 100,
   },
@@ -56,18 +62,26 @@ const STATUS_BY_NAME: Record<string, StatusVisual> = {
     tone: 'error',
     progress: 100,
   },
+  [BasketStatus.Paid]: {
+    key: BasketStatus.Paid,
+    label: 'پرداخت شده (نقدی)',
+    tone: 'success',
+    progress: 100,
+  },
 };
 
 /** Fallback when API serializes status as a numeric enum. */
 const STATUS_BY_CODE: Record<number, StatusVisual> = {
-  0: STATUS_BY_NAME[BasketStatus.Draft],
-  1: STATUS_BY_NAME[BasketStatus.PendingAdminApproval],
-  2: STATUS_BY_NAME[BasketStatus.AdminRejected],
-  3: STATUS_BY_NAME[BasketStatus.PendingMerchantApproval],
-  4: STATUS_BY_NAME[BasketStatus.MerchantApproved],
-  5: STATUS_BY_NAME[BasketStatus.MerchantRejected],
-  6: STATUS_BY_NAME[BasketStatus.Paid],
-  7: STATUS_BY_NAME[BasketStatus.Cancelled],
+  [BasketStatusCode.Draft]: STATUS_BY_NAME[BasketStatus.Draft],
+  [BasketStatusCode.PendingAdminApproval]: STATUS_BY_NAME[BasketStatus.PendingAdminApproval],
+  [BasketStatusCode.AdminApproved]: STATUS_BY_NAME[BasketStatus.AdminApproved],
+  [BasketStatusCode.AdminRejected]: STATUS_BY_NAME[BasketStatus.AdminRejected],
+  [BasketStatusCode.PendingMerchantApproval]: STATUS_BY_NAME[BasketStatus.PendingMerchantApproval],
+  [BasketStatusCode.MerchantApproved]: STATUS_BY_NAME[BasketStatus.MerchantApproved],
+  [BasketStatusCode.MerchantRejected]: STATUS_BY_NAME[BasketStatus.MerchantRejected],
+  [BasketStatusCode.ConvertedToRequest]: STATUS_BY_NAME[BasketStatus.ConvertedToRequest],
+  [BasketStatusCode.Cancelled]: STATUS_BY_NAME[BasketStatus.Cancelled],
+  [BasketStatusCode.Paid]: STATUS_BY_NAME[BasketStatus.Paid],
 };
 
 export function getBasketStatusInfo(
@@ -78,8 +92,15 @@ export function getBasketStatusInfo(
     return STATUS_BY_NAME[status];
   }
 
-  if (typeof status === 'number' && STATUS_BY_CODE[status]) {
-    return STATUS_BY_CODE[status];
+  const numericStatus =
+    typeof status === 'number'
+      ? status
+      : typeof status === 'string' && status.trim() !== '' && !Number.isNaN(Number(status))
+        ? Number(status)
+        : null;
+
+  if (numericStatus !== null && STATUS_BY_CODE[numericStatus]) {
+    return STATUS_BY_CODE[numericStatus];
   }
 
   if (statusDisplay) {
