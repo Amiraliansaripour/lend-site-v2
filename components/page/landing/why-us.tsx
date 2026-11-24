@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { CheckCircle2, MapPin, Store, Zap } from 'lucide-react';
 
 import { useSiteTemplate } from '@/providers/site-template';
-import { SectionActions } from '@/components/mobile/section-actions';
+import { StaggerChildren, StaggerItem } from '@/components/motion';
 
 import FirstWhyUs from '@/assets/images/slider-1.png';
 import SecondWhyUs from '@/assets/images/slider-2.png';
@@ -59,11 +59,12 @@ function useWhyUsSlides(): Slide[] {
 function WhyUsMobile() {
   return (
     <div className='block lg:hidden'>
-      <ul className='grid grid-cols-2 gap-2.5'>
+      <StaggerChildren as='ul' className='grid grid-cols-2 gap-2.5'>
         {MOBILE_FEATURES.map(({ title, description, icon: Icon }) => (
-          <li
+          <StaggerItem
             key={title}
-            className='flex flex-col gap-2 rounded-2xl border border-border/70 bg-card p-3.5'
+            as='li'
+            className='flex flex-col gap-2 rounded-2xl border border-border/60 bg-card/80 p-3.5 backdrop-blur-sm'
           >
             <span className='flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand'>
               <Icon className='size-4' />
@@ -72,9 +73,9 @@ function WhyUsMobile() {
               <h4 className='text-[13px] font-bold leading-5'>{title}</h4>
               <p className='mt-0.5 text-[11px] leading-5 text-muted-foreground'>{description}</p>
             </div>
-          </li>
+          </StaggerItem>
         ))}
-      </ul>
+      </StaggerChildren>
     </div>
   );
 }
@@ -82,31 +83,36 @@ function WhyUsMobile() {
 function WhyUsDesktop({ slides }: { slides: Slide[] }) {
   return (
     <div className='hidden lg:block'>
-      <section className='flex space-between gap-4'>
+      <StaggerChildren as='section' className='flex gap-4'>
         {slides.map(({ title, description, image }, index) => (
-          <article
+          <StaggerItem
             key={index}
-            className='h-72 stack flex-1 hover:grow-[1.5] transition-all ease-in-out overflow-hidden rounded-xl'
+            as='article'
+            className='stack group h-80 flex-1 overflow-hidden rounded-2xl transition-all duration-500 ease-out hover:grow-[1.45]'
           >
             {image ? (
               <Image
                 width={350}
                 height={350}
-                alt='banner'
+                alt={title}
                 src={image}
                 unoptimized
-                className='h-72 w-full inset-0 object-cover'
+                className='inset-0 h-80 w-full object-cover transition duration-700 group-hover:scale-[1.04]'
               />
-            ) : null}
-            <div className='h-72 w-full inset-0 bg-black/15 backdrop-blur-sm text-white z-10 opacity-0 hover:opacity-100 transition-opacity p-4'>
-              <hgroup className='flex flex-col items-center justify-center gap-3 size-full'>
+            ) : (
+              <div className='inset-0 h-80 w-full bg-brand/15' aria-hidden />
+            )}
+            <div className='inset-0 z-10 flex h-80 w-full items-end bg-gradient-to-t from-black/75 via-black/25 to-transparent p-5 opacity-90 transition-opacity group-hover:opacity-100'>
+              <hgroup className='flex translate-y-1 flex-col gap-2 text-white transition duration-500 group-hover:translate-y-0'>
                 <h4 className='text-lg font-bold'>{title}</h4>
-                <p className='max-w-52 text-center leading-7 text-pretty'>{description}</p>
+                <p className='max-w-56 text-sm leading-7 text-white/85 text-pretty opacity-0 transition duration-500 group-hover:opacity-100'>
+                  {description}
+                </p>
               </hgroup>
             </div>
-          </article>
+          </StaggerItem>
         ))}
-      </section>
+      </StaggerChildren>
     </div>
   );
 }
@@ -117,14 +123,11 @@ export function WhyUs() {
 
   return (
     <section className='container max-w-full overflow-x-clip'>
-      <hgroup className='mb-5 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
-        <h3 className='text-center text-xl font-semibold md:text-lg'>
-          {withBrand('چرا کارالند؟')}
-        </h3>
-        {/* Long copy only on desktop — mobile stays scan-friendly */}
-        <p className='hidden max-w-xl text-center text-base leading-7 text-pretty md:block'>
+      <hgroup className='mb-6 flex flex-col items-center gap-y-2 md:mb-12 md:gap-y-4'>
+        <h3 className='text-center text-xl font-bold md:text-2xl'>{withBrand('چرا کارالند؟')}</h3>
+        <p className='hidden max-w-xl text-center text-base leading-7 text-muted-foreground text-pretty md:block'>
           {withBrand(
-            'در کارالند مسیر دریافت اعتبار بانکی به شکلی ساده، سریع و شفاف طراحی شده تا همه بتوانند بدون پیچیدگی‌های رایج بانکی از آن استفاده کنند. از لحظه ثبت درخواست تا خرید از فروشگاه‌های طرف قرارداد، تمام مراحل به ‌صورت آنلاین، در هر نقطه از ایران و بدون نیاز به مراجعه حضوری انجام می‌شود.',
+            'در کارالند مسیر دریافت اعتبار بانکی به شکلی ساده، سریع و شفاف طراحی شده تا همه بتوانند بدون پیچیدگی‌های رایج بانکی از آن استفاده کنند.',
           )}
         </p>
         <p className='max-w-sm text-center text-sm leading-6 text-muted-foreground md:hidden'>

@@ -11,6 +11,7 @@ import { dirFor } from '@/i18n/routing';
 import { Link } from '@/i18n/navigation';
 
 import { Tabs, TabsList, TabsContent, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollTilt } from '@/components/motion';
 import { useSiteTemplate } from '@/providers/site-template';
 
 type PageParams = Awaited<PageProps<'/[locale]'>['params']>;
@@ -41,8 +42,8 @@ export function WalletsDescription() {
   const copy = tab === 'credit' ? COPY.credit : COPY.cash;
 
   return (
-    <section className='container grid max-w-full gap-x-4 overflow-x-clip px-4 md:px-0 lg:grid-cols-2'>
-      <Tabs dir={dir} value={tab} onValueChange={setTab} className='h-full justfiy-between'>
+    <section className='landing-atmosphere container grid max-w-full gap-x-8 overflow-x-clip rounded-3xl px-4 py-8 md:px-8 md:py-12 lg:grid-cols-2'>
+      <Tabs dir={dir} value={tab} onValueChange={setTab} className='h-full justify-between'>
         <TabsList className='max-md:grid max-md:h-11 max-md:w-full max-md:grid-cols-2'>
           <TabsTrigger value='credit' className='max-md:h-9'>
             کیف پول اعتباری
@@ -94,21 +95,27 @@ export function WalletsDescription() {
 
         {/* Desktop: full copy */}
         <TabsContent value='credit' className='mt-6 hidden md:block'>
-          <p className='leading-7'>{COPY.credit.long}</p>
+          <p className='leading-7 text-muted-foreground'>{COPY.credit.long}</p>
         </TabsContent>
         <TabsContent value='cash' className='mt-6 hidden md:block'>
-          <p className='leading-7'>{COPY.cash.long}</p>
+          <p className='leading-7 text-muted-foreground'>{COPY.cash.long}</p>
         </TabsContent>
 
         <TabsList asChild>
           <div className='mt-12 hidden self-end md:block'>
             <TabsTrigger asChild value='credit'>
-              <button type='button' className='border rounded-full p-2'>
+              <button
+                type='button'
+                className='rounded-full border border-border p-2 transition hover:bg-muted'
+              >
                 <ArrowRight className='w-4' />
               </button>
             </TabsTrigger>
             <TabsTrigger asChild value='cash'>
-              <button type='button' className='border rounded-full p-2'>
+              <button
+                type='button'
+                className='rounded-full border border-border p-2 transition hover:bg-muted'
+              >
                 <ArrowLeft className='w-4' />
               </button>
             </TabsTrigger>
@@ -116,9 +123,13 @@ export function WalletsDescription() {
         </TabsList>
       </Tabs>
 
-      {/* Card visuals — compact on mobile */}
-      <section className='mt-6 flex items-center justify-center md:mt-16 lg:pl-40'>
-        <section className='stack mr-0 scale-90 md:scale-100 md:-mr-45 lg:mr-0'>
+      {/* Card visuals — scroll-tilted stack */}
+      <ScrollTilt
+        className='mt-6 flex items-center justify-center md:mt-10 lg:pl-24'
+        rotate={5}
+        yOffset={28}
+      >
+        <section className='stack mr-0 scale-90 md:-mr-45 md:scale-100 lg:mr-0'>
           <div
             onClick={() => setTab('credit')}
             className={cn(
@@ -133,7 +144,7 @@ export function WalletsDescription() {
                 height={400}
                 src={creditCardUrl}
                 unoptimized
-                className='size-full object-cover select-none pointer-events-none'
+                className='pointer-events-none size-full object-cover select-none drop-shadow-xl'
               />
             ) : null}
           </div>
@@ -151,12 +162,12 @@ export function WalletsDescription() {
                 height={400}
                 src={cashCardUrl}
                 unoptimized
-                className='size-full object-cover select-none pointer-events-none'
+                className='pointer-events-none size-full object-cover select-none drop-shadow-xl'
               />
             ) : null}
           </div>
         </section>
-      </section>
+      </ScrollTilt>
     </section>
   );
 }

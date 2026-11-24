@@ -288,46 +288,43 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
         ) : null}
       </div>
 
-      {/* DESKTOP / TABLET — original layout */}
-      <div className='mb-10 hidden flex-col justify-center gap-6 border-t border-gray-100 px-4 sm:px-6 md:flex md:px-8 lg:flex-row lg:gap-10 lg:px-10 xl:pl-20 xl:pr-10'>
-        {/* Controls: amount slider + filtered plans */}
-        <div className='w-full lg:w-3/5 pt-8 lg:pt-12'>
-          <div className='font-bold text-lg sm:text-xl mb-3 sm:mb-5'>محاسبه‌گر اقساط</div>
-          <div className='text-base sm:text-lg text-[#454545] mb-8 sm:mb-12 lg:mb-[75px]'>
-            {hasExternalLink
-              ? 'این طرح از طریق لینک اختصاصی ادامه پیدا می‌کند؛ مبلغ و اقساط در این صفحه نمایش داده نمی‌شود.'
-              : 'مبلغ اعتبار درخواستی خود را مشخص کنید'}
+      {/* DESKTOP / TABLET — token-aligned layout */}
+      <div className='mb-10 hidden gap-8 md:grid md:grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-10'>
+        <div className='space-y-5'>
+          <div>
+            <h2 className='text-2xl font-bold'>محاسبه‌گر اقساط</h2>
+            <p className='mt-2 text-base text-muted-foreground'>
+              {hasExternalLink
+                ? 'این طرح از طریق لینک اختصاصی ادامه پیدا می‌کند؛ مبلغ و اقساط در این صفحه نمایش داده نمی‌شود.'
+                : 'مبلغ اعتبار درخواستی خود را مشخص کنید'}
+            </p>
           </div>
 
-          {/* Amount Selector — always shown; plans filter by range */}
           {allPlans.length > 0 && (
-            <div className='pr-4 sm:pr-6 md:pr-8 lg:pr-11 bg-pink-light p-3 sm:p-4 rounded-lg border border-[#F5F0FF]'>
+            <div className='rounded-2xl border border-border/70 bg-muted/40 p-5'>
               <div className='flex flex-col gap-6' dir='ltr'>
-                <div className='flex items-center justify-between gap-2 sm:gap-4'>
+                <div className='flex items-center justify-between gap-3'>
                   <button
                     type='button'
                     disabled={!canDecrease}
                     onClick={() => setAmount(prevAmount)}
                     className={cn(
-                      'flex items-center gap-1 text-xs sm:text-sm text-light-text shrink-0 transition-opacity',
-                      !canDecrease && 'opacity-40 pointer-events-none',
+                      'inline-flex shrink-0 items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground transition',
+                      !canDecrease && 'pointer-events-none opacity-40',
                     )}
                     aria-label='کاهش مبلغ'
                   >
                     <ChevronLeft className='size-4' />
-                    <span className='hidden sm:inline' dir='rtl'>
-                      {formatNumber(Math.max(prevAmount, sliderMin).toString())} ریال
+                    <span dir='rtl'>
+                      {formatNumber(Math.max(prevAmount, sliderMin).toString())}
                     </span>
                   </button>
 
-                  <div className='text-center min-w-0'>
-                    <div
-                      className='text-xl sm:text-2xl lg:text-3xl font-bold text-[#3F455D] truncate'
-                      dir='rtl'
-                    >
+                  <div className='min-w-0 text-center'>
+                    <div className='truncate text-3xl font-bold tabular-nums' dir='rtl'>
                       {formatNumber(value.toString())}
                     </div>
-                    <div className='text-xs sm:text-sm text-light-text mt-0.5' dir='rtl'>
+                    <div className='mt-0.5 text-sm text-muted-foreground' dir='rtl'>
                       ریال
                     </div>
                   </div>
@@ -337,13 +334,13 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
                     disabled={!canIncrease}
                     onClick={() => setAmount(nextAmount)}
                     className={cn(
-                      'flex items-center gap-1 text-xs sm:text-sm text-light-text shrink-0 transition-opacity',
-                      !canIncrease && 'opacity-40 pointer-events-none',
+                      'inline-flex shrink-0 items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-muted-foreground transition',
+                      !canIncrease && 'pointer-events-none opacity-40',
                     )}
                     aria-label='افزایش مبلغ'
                   >
-                    <span className='hidden sm:inline' dir='rtl'>
-                      {formatNumber(Math.min(nextAmount, sliderMax).toString())} ریال
+                    <span dir='rtl'>
+                      {formatNumber(Math.min(nextAmount, sliderMax).toString())}
                     </span>
                     <ChevronRight className='size-4' />
                   </button>
@@ -357,7 +354,7 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
                   onValueChange={handleSliderChange}
                   className='w-full'
                 />
-                <div className='text-sm sm:text-base lg:text-lg text-purple-darker flex justify-between w-full'>
+                <div className='flex w-full justify-between text-sm text-muted-foreground'>
                   <div dir='rtl'>{formatNumber(sliderMin.toString())} ریال</div>
                   <div dir='rtl'>{formatNumber(sliderMax.toString())} ریال</div>
                 </div>
@@ -365,13 +362,8 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
             </div>
           )}
 
-          <div
-            className={cn(
-              'pr-4 sm:pr-6 md:pr-8 lg:pr-11 bg-pink-light p-3 sm:p-4 rounded-lg border border-[#F5F0FF]',
-              allPlans.length > 0 && 'mt-4 sm:mt-6 lg:mt-9',
-            )}
-          >
-            <div className='text-light-text text-xs sm:text-sm mb-3'>طرح ها</div>
+          <div className='rounded-2xl border border-border/70 bg-muted/40 p-5'>
+            <div className='mb-3 text-sm text-muted-foreground'>طرح‌ها</div>
             <div className='flex flex-wrap gap-2'>
               {availablePlans.length === 0 ? (
                 <p className='text-sm text-muted-foreground'>
@@ -383,16 +375,17 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
                   return (
                     <button
                       key={item.id}
+                      type='button'
                       className={cn(
-                        'text-xs px-2 py-2 flex-shrink-0 rounded transition-colors inline-flex items-center gap-1.5',
+                        'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors',
                         item?.id === selectedPlan?.id
                           ? 'bg-primary text-primary-foreground'
-                          : 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+                          : 'bg-background text-foreground ring-1 ring-border hover:bg-muted',
                       )}
                       onClick={() => handlePlanClick(item)}
                     >
                       {item?.name}
-                      {isLinked && <ExternalLink className='size-3 opacity-70' aria-hidden />}
+                      {isLinked && <ExternalLink className='size-3.5 opacity-70' aria-hidden />}
                     </button>
                   );
                 })
@@ -401,8 +394,7 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
           </div>
         </div>
 
-        {/* Results / external redirect panel */}
-        <div className='w-full lg:w-2/3 max-w-[545px] mx-auto lg:mx-0 mt-8 lg:mt-[87px]'>
+        <div className='lg:sticky lg:top-28'>
           {hasExternalLink ? (
             <ExternalLinkPlanPanel
               planName={selectedPlan?.name}
@@ -410,48 +402,53 @@ export function Calculator({ onRequestCredit }: CalculatorProps) {
               variant='landing'
             />
           ) : (
-            <div className='p-4 sm:p-5 lg:p-[17px] px-4 sm:px-5 calculator-shadow rounded-2xl h-full'>
-              <div className='mb-8 sm:mb-12 lg:mb-[74px]'>
+            <div className='flex h-full flex-col rounded-2xl border border-border/70 bg-card p-6 shadow-[0_24px_60px_-36px_color-mix(in_oklab,var(--brand)_40%,transparent)]'>
+              <div className='mb-10'>
                 {logoUrl ? (
                   <Image
-                    className='w-28 sm:w-36 lg:w-44'
+                    className='w-36'
                     src={logoUrl}
                     alt={brandName}
                     width={144}
                     height={48}
                     unoptimized
                   />
-                ) : null}
+                ) : (
+                  <p className='text-lg font-bold'>{brandName}</p>
+                )}
               </div>
 
-              <div className='space-y-3 sm:space-y-4'>
-                <div className='flex justify-between text-sm sm:text-base lg:text-lg mb-3'>
-                  <div>مبلغ قسط ماهانه</div>
-                  <div>{formatNumber(installmentAmount.toString())} ریال</div>
+              <div className='space-y-4 text-base'>
+                <div className='flex justify-between gap-4'>
+                  <span className='text-muted-foreground'>مبلغ قسط ماهانه</span>
+                  <span className='font-bold tabular-nums text-brand'>
+                    {formatNumber(installmentAmount.toString())} ریال
+                  </span>
                 </div>
-                <div className='flex justify-between text-sm sm:text-base lg:text-lg mb-3 text-darker-text font-light'>
-                  <div>اعتبار دریافتی شما</div>
-                  <div>{formatNumber(totalRecived.toString())} ریال</div>
+                <div className='flex justify-between gap-4 text-muted-foreground'>
+                  <span>اعتبار دریافتی شما</span>
+                  <span className='tabular-nums'>{formatNumber(totalRecived.toString())} ریال</span>
                 </div>
-                <div className='flex justify-between text-sm sm:text-base lg:text-lg pb-4 border-b border-[#F5F0FF] text-darker-text font-light'>
-                  <div>سود پرداختی</div>
-                  <div>{formatNumber(totalInterest.toString())} ریال</div>
+                <div className='flex justify-between gap-4 border-b border-border/70 pb-4 text-muted-foreground'>
+                  <span>سود پرداختی</span>
+                  <span className='tabular-nums'>
+                    {formatNumber(totalInterest.toString())} ریال
+                  </span>
                 </div>
-                <div className='flex justify-between text-sm sm:text-base lg:text-lg pt-4'>
-                  <div className=''>جمع کل اقساط</div>
-                  <div className=''>{formatNumber(totalPayable.toString())} ریال</div>
+                <div className='flex justify-between gap-4 pt-1 font-semibold'>
+                  <span>جمع کل اقساط</span>
+                  <span className='tabular-nums'>{formatNumber(totalPayable.toString())} ریال</span>
                 </div>
               </div>
 
-              <div className='w-full mt-8 sm:mt-12 lg:mt-16 flex items-end'>
-                <button
-                  className='w-full bg-secondary-green text-white h-12 sm:h-14 rounded text-sm sm:text-base font-medium transition-colors bg-primary hover:bg-green-600'
-                  onClick={handleRequestCredit}
-                  disabled={!selectedPlan}
-                >
-                  درخواست اعتبار
-                </button>
-              </div>
+              <button
+                type='button'
+                className='mt-auto inline-flex h-14 w-full items-center justify-center rounded-2xl bg-primary px-4 text-base font-bold text-primary-foreground shadow-sm transition hover:opacity-95 disabled:opacity-50'
+                onClick={handleRequestCredit}
+                disabled={!selectedPlan}
+              >
+                درخواست اعتبار
+              </button>
             </div>
           )}
         </div>

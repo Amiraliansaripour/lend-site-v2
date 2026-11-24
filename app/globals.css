@@ -194,6 +194,43 @@ html body {
   }
 }
 
+/* Soft brand-tinted atmosphere for landing / public chrome — tenant `--brand` safe */
+.landing-atmosphere {
+  background:
+    radial-gradient(
+      120% 80% at 100% 0%,
+      color-mix(in oklab, var(--brand) 10%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 70% at 0% 100%,
+      color-mix(in oklab, var(--brand) 7%, transparent),
+      transparent 50%
+    ),
+    var(--muted);
+}
+
+html.dark .landing-atmosphere {
+  background:
+    radial-gradient(
+      120% 80% at 100% 0%,
+      color-mix(in oklab, var(--brand) 16%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 70% at 0% 100%,
+      color-mix(in oklab, var(--brand) 10%, transparent),
+      transparent 50%
+    ),
+    var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .will-change-transform {
+    will-change: auto !important;
+  }
+}
+
 @keyframes site-template-shimmer {
   0% {
     transform: translateX(-120%);

@@ -73,9 +73,11 @@ export function Header() {
   return (
     <header
       className={cn(
-        'sticky inset-x-0 top-0 z-50 flex h-[58px] w-full items-center justify-between px-4 transition-[color,background-color,translate] md:h-[78px] md:px-6 lg:px-10',
+        'sticky inset-x-0 top-0 z-50 flex h-[58px] w-full items-center justify-between px-4 transition-[color,background-color,box-shadow,backdrop-filter,translate] duration-300 md:h-[78px] md:px-6 lg:px-10',
         inverted ? 'bg-muted font-medium text-brand' : 'absolute bg-transparent text-white',
-        !inverted && hasScrolled && 'bg-brand',
+        !inverted &&
+          hasScrolled &&
+          'bg-brand/95 shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--brand)_55%,transparent)] backdrop-blur-md',
         !visible && '-translate-y-full',
       )}
     >

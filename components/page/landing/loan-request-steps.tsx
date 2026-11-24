@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ChevronDown } from 'lucide-react';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../ui/card';
 import { SectionActions } from '@/components/mobile/section-actions';
+import { StickyProgress } from '@/components/motion';
 import { useSiteTemplate } from '@/providers/site-template';
 
 import StepHelpImage1 from '@/assets/images/illustrations/step1help.png';
@@ -31,7 +32,7 @@ const STEPS = [
     image: StepHelpImage3,
   },
   {
-    title: 'شارژ کیف پول اعتباری',
+    title: 'خرید از فروشگاه‌ها',
     description: 'با استفاده از اعتبار کیف پول خود از فروشگاه های طرف قرارداد خریدکنید.',
     image: StepHelpImage4,
   },
@@ -86,18 +87,114 @@ function MobileSteps() {
   );
 }
 
+function DesktopStickySteps() {
+  const reduce = useReducedMotion();
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const stepRefs = useRef<(HTMLElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start center', 'end center'],
+  });
+
+  useMotionValueEvent(scrollYProgress, 'change', v => {
+    if (reduce) return;
+    const next = Math.min(
+      STEPS.length - 1,
+      Math.floor(Math.min(Math.max(v, 0), 0.999) * STEPS.length),
+    );
+    setActive(next);
+  });
+
+  useEffect(() => {
+    if (!reduce) return;
+    setActive(0);
+  }, [reduce]);
+
+  const scrollToStep = (index: number) => {
+    stepRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setActive(index);
+  };
+
+  return (
+    <div
+      ref={sectionRef}
+      className='relative hidden md:grid md:grid-cols-[220px_1fr] md:gap-10 lg:gap-14'
+    >
+      <div className='sticky top-28 self-start'>
+        <StickyProgress
+          count={STEPS.length}
+          activeIndex={active}
+          labels={STEPS.map(s => s.title)}
+          onSelect={scrollToStep}
+        />
+        <div className='mt-6 h-1 overflow-hidden rounded-full bg-border/70'>
+          <motion.div
+            className='h-full origin-right rounded-full bg-brand'
+            style={{
+              scaleX: reduce ? (active + 1) / STEPS.length : scrollYProgress,
+            }}
+          />
+        </div>
+      </div>
+
+      <ol className='space-y-8 lg:space-y-12'>
+        {STEPS.map(({ title, image, description }, index) => {
+          const isActive = active === index;
+          return (
+            <li key={index}>
+              <article
+                ref={el => {
+                  stepRefs.current[index] = el;
+                }}
+                className={cn(
+                  'grid items-center gap-6 rounded-3xl border p-6 transition-all duration-500 lg:grid-cols-[1fr_200px] lg:p-8',
+                  isActive
+                    ? 'border-brand/30 bg-brand/[0.04] shadow-[0_20px_50px_-28px_color-mix(in_oklab,var(--brand)_35%,transparent)]'
+                    : 'border-border/60 bg-card/60 opacity-70',
+                )}
+              >
+                <div>
+                  <span className='mb-3 inline-flex size-10 items-center justify-center rounded-xl border border-brand/40 text-sm font-bold tabular-nums text-brand'>
+                    {index + 1}
+                  </span>
+                  <h4 className='text-lg font-bold'>{title}</h4>
+                  <p className='mt-2 max-w-md text-sm leading-7 text-muted-foreground'>
+                    {description}
+                  </p>
+                </div>
+                <Image
+                  src={image}
+                  alt={title}
+                  width={200}
+                  height={200}
+                  className={cn(
+                    'mx-auto aspect-square w-36 transition duration-500 lg:w-44',
+                    isActive ? 'scale-100 opacity-100' : 'scale-95 opacity-70',
+                  )}
+                />
+              </article>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export function LoanRequestSteps() {
   const { withBrand } = useSiteTemplate();
 
   return (
     <section className='container'>
-      <hgroup className='mb-5 flex flex-col items-center gap-y-2 md:mb-10 md:gap-y-4'>
-        <h3 className='text-center text-xl font-semibold md:text-lg'>
-          {withBrand('مراحل دریافت وام از کارالند')}
+      <hgroup className='mb-6 flex flex-col items-center gap-y-2 md:mb-12 md:gap-y-4'>
+        <h3 className='text-center text-xl font-bold md:text-2xl'>
+          {withBrand('مراحل دریافت اعتبار از کارالند')}
         </h3>
-        <p className='hidden max-w-md text-center text-base leading-7 text-pretty md:block'>
-          با طی کردن چند مرحله ساده، می‌توانید وام مورد نیاز خود را به‌سرعت دریافت کنید و از مزایای
-          خرید اعتباری بهره‌مند شوید.
+        <p className='hidden max-w-md text-center text-base leading-7 text-muted-foreground text-pretty md:block'>
+          با طی کردن چند مرحله ساده، می‌توانید اعتبار مورد نیاز خود را به‌سرعت دریافت کنید و از
+          مزایای خرید اعتباری بهره‌مند شوید.
         </p>
         <p className='text-center text-sm text-muted-foreground md:hidden'>
           ۴ مرحله ساده تا اعتبار
@@ -105,32 +202,7 @@ export function LoanRequestSteps() {
       </hgroup>
 
       <MobileSteps />
-
-      <section className='hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-4'>
-        {STEPS.map(({ title, image, description }, index) => (
-          <Card
-            key={index}
-            className='gap-y-0 border-brand py-4 shadow-md transition-shadow hover:shadow-none'
-          >
-            <CardHeader className='px-3'>
-              <div className='-mt-1 flex size-10 items-center rounded-sm border border-brand/75 font-semibold text-brand tabular-nums'>
-                <span className='mx-auto'>{index + 1}</span>
-              </div>
-            </CardHeader>
-            <CardContent className='flex flex-col items-center gap-y-3 px-4'>
-              <Image
-                src={image}
-                alt={title}
-                width={200}
-                height={200}
-                className='aspect-square w-33'
-              />
-              <CardTitle className='mt-4 text-center'>{title}</CardTitle>
-              <CardDescription className='text-center leading-6'>{description}</CardDescription>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
+      <DesktopStickySteps />
     </section>
   );
 }

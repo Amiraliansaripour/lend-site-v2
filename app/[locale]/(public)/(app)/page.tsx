@@ -10,17 +10,17 @@ import { SectionReveal } from '@/components/motion/section-reveal';
 
 export default function IndexPage() {
   return (
-    <div className='max-w-full space-y-10 overflow-x-clip md:space-y-32'>
+    <div className='max-w-full space-y-14 overflow-x-clip md:space-y-28'>
       <Banner />
 
       <SectionReveal>
         <WhyUs />
       </SectionReveal>
 
-      <SectionReveal delay={0.06}>
+      <SectionReveal delay={0.05}>
         <div
           id='calculator'
-          className='container mx-auto min-w-0 max-w-full scroll-mt-20 overflow-x-hidden'
+          className='container mx-auto min-w-0 max-w-full scroll-mt-24 overflow-x-hidden'
         >
           <Calculator />
         </div>
@@ -30,12 +30,12 @@ export default function IndexPage() {
         <WalletsDescription />
       </SectionReveal>
 
-      <SectionReveal delay={0.04}>
+      <SectionReveal delay={0.05}>
         <LoanRequestSteps />
       </SectionReveal>
 
-      <SectionReveal delay={0.08}>
-        <div className='container pb-8'>
+      <SectionReveal delay={0.06}>
+        <div className='container pb-10'>
           <Faq />
         </div>
       </SectionReveal>

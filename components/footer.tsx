@@ -19,8 +19,8 @@ export function Footer() {
   const tel = phone ? `tel:${phone}` : undefined;
 
   return (
-    <footer>
-      <section className='bg-muted pb-10 pt-6 md:pb-12'>
+    <footer className='mt-6 border-t border-border/60 md:mt-10'>
+      <section className='landing-atmosphere pb-10 pt-8 md:pb-14 md:pt-12'>
         <div className='container flex flex-col justify-between gap-x-6 gap-y-8 md:flex-row md:gap-y-10'>
           <section className='grid min-w-0 basis-1/3 gap-4 md:min-w-67.5'>
             <Link href='/'>
@@ -33,10 +33,12 @@ export function Footer() {
                   className='w-40 md:w-52'
                   unoptimized
                 />
-              ) : null}
+              ) : (
+                <span className='text-xl font-bold'>{brandName}</span>
+              )}
             </Link>
 
-            <p className='line-clamp-3 text-sm leading-7 text-balance text-muted-foreground md:line-clamp-none md:text-base md:text-foreground'>
+            <p className='line-clamp-3 text-sm leading-7 text-balance text-muted-foreground md:line-clamp-none md:text-base'>
               {withBrand(
                 'کارالند به دنبال آن است تا با بهره‌گیری از روندهای نوظهور در حوزه فناوری مالی و با اتکاء به تیمی مجرب، تجربه‌ای متفاوت از ارائه خدمات مالی برخط را برای کاربران خود رقم بزند. رسالت ما توانمندسازی افراد و کسب‌وکارها از طریق ارائه راه‌حل‌های وام‌دهی شفاف، سریع و امن، با تمرکز بر تسهیل دسترسی همگانی به خدمات مالی است.',
               )}
