@@ -13,6 +13,7 @@ import {
   updateBasketItem,
 } from '@/api/basket';
 import { basketKeys } from '@/queries/basket';
+import { walletKeys } from '@/queries/wallet';
 import type {
   AddBasketItemPayload,
   BasketReviewPayload,
@@ -21,6 +22,9 @@ import type {
 } from '@/types/basket';
 
 const invalidateAllBaskets = { invalidatesQueries: [basketKeys.all] };
+const invalidateBasketsAndWallet = {
+  invalidatesQueries: [basketKeys.all, walletKeys.all],
+};
 
 export const useAddBasketItem = () => {
   return useMutation({
@@ -65,7 +69,7 @@ export const useSubmitBasket = () => {
 export const usePayCashBasket = () => {
   return useMutation({
     mutationFn: (basketId: string) => payCashBasket(basketId),
-    meta: invalidateAllBaskets,
+    meta: invalidateBasketsAndWallet,
     onSuccess: () => {
       toast.success('پرداخت نقدی با موفقیت انجام شد');
     },

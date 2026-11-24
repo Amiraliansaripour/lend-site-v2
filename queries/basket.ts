@@ -6,6 +6,7 @@ import {
   getBasketItems,
   getMerchantBaskets,
   getOrCreateBasket,
+  getUserBaskets,
 } from '@/api/basket';
 import type { BasketTypeValue } from '@/types/basket';
 
@@ -17,6 +18,7 @@ export const basketKeys = {
   canAccess: (basketId: string) => [...basketKeys.all, 'canAccess', basketId] as const,
   canEdit: (basketId: string) => [...basketKeys.all, 'canEdit', basketId] as const,
   merchantList: () => [...basketKeys.all, 'merchant-list'] as const,
+  userList: () => [...basketKeys.all, 'user-list'] as const,
 };
 
 export const useBasket = (merchantId: string | null | undefined, type: BasketTypeValue) => {
@@ -55,6 +57,14 @@ export const useMerchantBaskets = (enabled = true) => {
   return useQuery({
     queryKey: basketKeys.merchantList(),
     queryFn: getMerchantBaskets,
+    enabled,
+  });
+};
+
+export const useUserBaskets = (enabled = true) => {
+  return useQuery({
+    queryKey: basketKeys.userList(),
+    queryFn: getUserBaskets,
     enabled,
   });
 };

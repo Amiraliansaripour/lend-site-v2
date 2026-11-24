@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import {
   CheckCircle2,
   CircleDashed,
@@ -38,9 +39,15 @@ import {
   useSubmitBasket,
   useUpdateBasketItem,
 } from '@/mutations/basket';
-import { useBasket } from '@/queries/basket';
+import { useUserBaskets } from '@/queries/basket';
 import { useWalletInfo } from '@/queries/wallet';
-import { BasketType, type BasketTypeValue, isBasketType } from '@/types/basket';
+import {
+  BasketType,
+  type Basket,
+  type BasketTypeValue,
+  isBasketType,
+  normalizeBasketType,
+} from '@/types/basket';
 import { getBasketStatusInfo } from '@/utils/basket-status';
 import { setCartContext as persistCartContext } from '@/lib/cart-context';
 
@@ -59,6 +66,27 @@ function resolveProductImage(path: string | null | undefined) {
   if (!path) return '/images/folderIcon.png';
   if (path.startsWith('http') || path.startsWith('/')) return path;
   return getShopImageUrl(path) ?? '/images/folderIcon.png';
+}
+
+function pickPreferredBasket(
+  baskets: Basket[],
+  preferredId: string | null,
+  merchantId: string | null,
+) {
+  if (preferredId) {
+    const byId = baskets.find(b => b.id === preferredId);
+    if (byId) return byId;
+  }
+
+  if (merchantId) {
+    const byMerchant = baskets.filter(b => b.merchantId === merchantId);
+    const withItems = byMerchant.find(b => (b.itemCount ?? b.items?.length ?? 0) > 0);
+    if (withItems) return withItems;
+    if (byMerchant[0]) return byMerchant[0];
+  }
+
+  const withItems = baskets.find(b => (b.itemCount ?? b.items?.length ?? 0) > 0);
+  return withItems ?? baskets[0] ?? null;
 }
 
 function StatusBadge({
@@ -141,8 +169,46 @@ function timelineStepState(
   return 'pending';
 }
 
-function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTypeValue }) {
-  const { data: basket, isLoading, isError, refetch } = useBasket(merchantId, type);
+function BasketListItem({
+  basket,
+  selected,
+  onSelect,
+}: {
+  basket: Basket;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const itemCount = basket.itemCount ?? basket.items?.length ?? 0;
+
+  return (
+    <button
+      type='button'
+      onClick={onSelect}
+      className={cn(
+        'w-full text-right rounded-xl border p-3 transition-colors',
+        selected
+          ? 'border-primary bg-primary/5 shadow-sm'
+          : 'border-border bg-background hover:bg-muted/40',
+      )}
+    >
+      <div className='flex items-start justify-between gap-2'>
+        <div className='min-w-0 space-y-1'>
+          <p className='font-medium truncate'>{basket.merchantName || 'فروشگاه'}</p>
+          <p className='text-xs text-muted-foreground'>
+            #{(basket.basketNumber ?? 0).toLocaleString('fa-IR')} •{' '}
+            {itemCount.toLocaleString('fa-IR')} کالا
+          </p>
+        </div>
+        <StatusBadge status={basket.status} statusDisplay={basket.statusDisplay} />
+      </div>
+      <p className='mt-2 text-sm font-semibold text-primary'>
+        {toToman(basket.totalAmount ?? 0)} ریال
+      </p>
+    </button>
+  );
+}
+
+function BasketPanel({ basket, type }: { basket: Basket; type: BasketTypeValue }) {
   const { data: wallets } = useWalletInfo();
   const updateItem = useUpdateBasketItem();
   const removeItem = useRemoveBasketItem();
@@ -153,57 +219,37 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
   const [userNote, setUserNote] = useState('');
 
   useEffect(() => {
-    if (!basket?.merchantId) return;
+    if (!basket.merchantId) return;
     persistCartContext({
       merchantId: basket.merchantId,
       merchantName: basket.merchantName,
       type,
     });
     notifyCartContextChanged();
-  }, [basket?.merchantId, basket?.merchantName, type]);
+  }, [basket.merchantId, basket.merchantName, type]);
 
   useEffect(() => {
-    setUserNote(basket?.userNote ?? '');
-  }, [basket?.id, basket?.userNote]);
+    setUserNote(basket.userNote ?? '');
+  }, [basket.id, basket.userNote]);
 
   const items = useMemo(() => {
-    const raw = Array.isArray(basket?.items) ? basket.items : [];
+    const raw = Array.isArray(basket.items) ? basket.items : [];
     const seen = new Set<string>();
     return raw.filter(item => {
       if (!item?.id || seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
     });
-  }, [basket?.items]);
-  const statusInfo = getBasketStatusInfo(basket?.status, basket?.statusDisplay);
-  const canMutateItems = Boolean(basket?.canEdit);
+  }, [basket.items]);
+  const statusInfo = getBasketStatusInfo(basket.status, basket.statusDisplay);
+  const canMutateItems = Boolean(basket.canEdit);
   const cashBalance = wallets?.cash ?? 0;
-  const hasEnoughCash = cashBalance >= (basket?.totalAmount ?? 0);
+  const hasEnoughCash = cashBalance >= (basket.totalAmount ?? 0);
 
   const changeQty = (itemId: string, quantity: number, note?: string | null) => {
     if (!canMutateItems || quantity < 1) return;
     updateItem.mutate({ basketItemId: itemId, quantity, note: note ?? undefined });
   };
-
-  if (isLoading) {
-    return (
-      <div className='py-16 text-center text-sm text-muted-foreground'>
-        <LoaderCircle className='size-5 animate-spin mx-auto mb-2' />
-        در حال دریافت سبد خرید...
-      </div>
-    );
-  }
-
-  if (isError || !basket) {
-    return (
-      <div className='py-16 text-center space-y-3'>
-        <p className='text-sm text-muted-foreground'>دریافت سبد با خطا مواجه شد.</p>
-        <Button type='button' variant='outline' size='sm' onClick={() => refetch()}>
-          تلاش مجدد
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className='space-y-4'>
@@ -240,7 +286,7 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
                 <p className='font-medium'>سبد خرید خالی است</p>
                 <p className='text-sm text-muted-foreground'>برای ادامه، کالا به سبد اضافه کنید.</p>
                 <Button asChild variant='outline' size='sm' className='mt-2'>
-                  <Link href={`/shops/${merchantId}`}>مشاهده محصولات فروشگاه</Link>
+                  <Link href={`/shops/${basket.merchantId}`}>مشاهده محصولات فروشگاه</Link>
                 </Button>
               </div>
             ) : (
@@ -503,57 +549,172 @@ function BasketPanel({ merchantId, type }: { merchantId: string; type: BasketTyp
   );
 }
 
+function BasketTypeSection({
+  type,
+  baskets,
+  selectedId,
+  onSelect,
+  merchantFilter,
+}: {
+  type: BasketTypeValue;
+  baskets: Basket[];
+  selectedId: string | null;
+  onSelect: (basketId: string) => void;
+  merchantFilter: string | null;
+}) {
+  const filtered = useMemo(() => baskets.filter(b => isBasketType(b.type, type)), [baskets, type]);
+
+  const selected = useMemo(
+    () => pickPreferredBasket(filtered, selectedId, merchantFilter),
+    [filtered, selectedId, merchantFilter],
+  );
+
+  // Prefer a concrete selection when the URL/state has none (or a stale id).
+  useEffect(() => {
+    if (!selected) return;
+    if (selectedId === selected.id) return;
+    if (selectedId && filtered.some(b => b.id === selectedId)) return;
+    onSelect(selected.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-pick when the candidate set changes
+  }, [filtered, selected?.id, selectedId]);
+
+  if (filtered.length === 0) {
+    return (
+      <Card>
+        <CardContent className='py-16 text-center space-y-3'>
+          <ShoppingBasket className='size-12 text-muted-foreground/40 mx-auto' />
+          <p className='font-medium'>
+            سبد {type === BasketType.Cash ? 'نقدی' : 'اعتباری'} خالی است
+          </p>
+          <p className='text-sm text-muted-foreground'>
+            از صفحه فروشگاه‌ها کالا را به سبد اضافه کنید.
+          </p>
+          <Button asChild>
+            <Link href='/shops'>مشاهده فروشگاه‌ها</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className='grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]'>
+      <div className='space-y-2'>
+        <p className='text-sm font-medium text-muted-foreground px-1'>
+          سبدهای شما ({filtered.length.toLocaleString('fa-IR')})
+        </p>
+        <div className='space-y-2 max-h-[70vh] overflow-y-auto pe-1'>
+          {filtered.map(basket => (
+            <BasketListItem
+              key={basket.id}
+              basket={basket}
+              selected={selected?.id === basket.id}
+              onSelect={() => onSelect(basket.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {selected ? <BasketPanel basket={selected} type={type} /> : null}
+    </div>
+  );
+}
+
 export function CartWorkflowPage() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const merchantFromUrl = searchParams.get('merchantId');
   const typeFromUrl = searchParams.get('type');
+  const basketFromUrl = searchParams.get('basketId');
   const { context: stored } = useHydratedCartContext();
   const setCartContext = useSetCartContext();
   const setCartType = useSetCartType();
 
-  const [merchantId, setMerchantId] = useState<string | null>(null);
-  const [merchantName, setMerchantName] = useState<string | null>(null);
   const [type, setType] = useState<BasketTypeValue>(BasketType.Cash);
+  const [selectedBasketId, setSelectedBasketId] = useState<string | null>(null);
+  const merchantFilter = merchantFromUrl || stored?.merchantId || null;
+
+  const { data: baskets = [], isLoading, isError, refetch } = useUserBaskets();
 
   useEffect(() => {
-    const nextMerchantId = merchantFromUrl || stored?.merchantId || null;
     const nextType =
       typeFromUrl === BasketType.Credit || typeFromUrl === BasketType.Cash
         ? typeFromUrl
         : stored?.type || BasketType.Cash;
 
-    setMerchantId(nextMerchantId);
-    setMerchantName(stored?.merchantName ?? null);
     setType(nextType);
+    if (basketFromUrl) setSelectedBasketId(basketFromUrl);
+  }, [typeFromUrl, basketFromUrl, stored?.type]);
 
-    if (nextMerchantId) {
-      setCartContext({
-        merchantId: nextMerchantId,
-        merchantName: stored?.merchantName,
-        type: nextType,
-      });
-    }
-  }, [
-    merchantFromUrl,
-    typeFromUrl,
-    stored?.merchantId,
-    stored?.merchantName,
-    stored?.type,
-    setCartContext,
-  ]);
+  useEffect(() => {
+    if (!selectedBasketId) return;
+    const selected = baskets.find(b => b.id === selectedBasketId);
+    if (!selected) return;
+
+    setCartContext({
+      merchantId: selected.merchantId,
+      merchantName: selected.merchantName,
+      type: normalizeBasketType(selected.type),
+    });
+  }, [selectedBasketId, baskets, setCartContext]);
+
+  const syncUrl = (next: { type?: BasketTypeValue; basketId?: string | null }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const nextType = next.type ?? type;
+    params.set('type', nextType);
+
+    const nextBasketId = next.basketId === undefined ? selectedBasketId : next.basketId;
+    if (nextBasketId) params.set('basketId', nextBasketId);
+    else params.delete('basketId');
+
+    const selected = baskets.find(b => b.id === nextBasketId);
+    const merchantId = selected?.merchantId || merchantFilter;
+    if (merchantId) params.set('merchantId', merchantId);
+
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  };
 
   const handleTypeChange = (next: string) => {
     const nextType = isBasketType(next, BasketType.Credit) ? BasketType.Credit : BasketType.Cash;
     setType(nextType);
     setCartType(nextType);
+    setSelectedBasketId(null);
+    syncUrl({ type: nextType, basketId: null });
   };
 
-  const emptyState = useMemo(
-    () => (
+  const handleSelectBasket = (basketId: string) => {
+    setSelectedBasketId(basketId);
+    syncUrl({ basketId });
+  };
+
+  if (isLoading) {
+    return (
+      <div className='py-16 text-center text-sm text-muted-foreground'>
+        <LoaderCircle className='size-5 animate-spin mx-auto mb-2' />
+        در حال دریافت سبدهای خرید...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className='py-16 text-center space-y-3'>
+        <p className='text-sm text-muted-foreground'>دریافت سبدها با خطا مواجه شد.</p>
+        <Button type='button' variant='outline' size='sm' onClick={() => refetch()}>
+          تلاش مجدد
+        </Button>
+      </div>
+    );
+  }
+
+  if (baskets.length === 0) {
+    return (
       <Card>
         <CardContent className='py-16 text-center space-y-3'>
           <ShoppingBasket className='size-12 text-muted-foreground/40 mx-auto' />
-          <p className='font-medium'>هنوز فروشگاهی برای سبد انتخاب نشده است</p>
+          <p className='font-medium'>هنوز سبد خریدی ندارید</p>
           <p className='text-sm text-muted-foreground'>
             از صفحه فروشگاه‌ها کالا را به سبد نقدی یا اعتباری اضافه کنید.
           </p>
@@ -562,35 +723,49 @@ export function CartWorkflowPage() {
           </Button>
         </CardContent>
       </Card>
-    ),
-    [],
-  );
-
-  if (!merchantId) return emptyState;
+    );
+  }
 
   return (
     <div className='space-y-4'>
-      {(merchantName || merchantId) && (
-        <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
-          <div className='flex items-center gap-2 text-muted-foreground'>
-            <Store className='size-4' />
-            <span>فروشگاه فعال:</span>
-            <span className='font-medium text-foreground'>{merchantName || merchantId}</span>
-          </div>
-          <Button asChild variant='outline' size='sm'>
-            <Link href={`/shops/${merchantId}`}>افزودن کالای بیشتر</Link>
-          </Button>
+      <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+        <div className='flex items-center gap-2 text-muted-foreground'>
+          <Store className='size-4' />
+          <span>{baskets.length.toLocaleString('fa-IR')} سبد خرید</span>
         </div>
-      )}
+        <Button asChild variant='outline' size='sm'>
+          <Link href={merchantFilter ? `/shops/${merchantFilter}` : '/shops'}>
+            افزودن کالای بیشتر
+          </Link>
+        </Button>
+      </div>
 
       <Tabs value={type} onValueChange={handleTypeChange}>
         <TabsList>
           <TabsTrigger value={BasketType.Cash}>سبد نقدی</TabsTrigger>
           <TabsTrigger value={BasketType.Credit}>سبد اعتباری</TabsTrigger>
         </TabsList>
-        {/* Mount only the active basket so Cash/Credit lists never stack. */}
-        <TabsContent value={type}>
-          <BasketPanel merchantId={merchantId} type={type} />
+        <TabsContent value={BasketType.Cash}>
+          {type === BasketType.Cash ? (
+            <BasketTypeSection
+              type={BasketType.Cash}
+              baskets={baskets}
+              selectedId={selectedBasketId}
+              onSelect={handleSelectBasket}
+              merchantFilter={merchantFilter}
+            />
+          ) : null}
+        </TabsContent>
+        <TabsContent value={BasketType.Credit}>
+          {type === BasketType.Credit ? (
+            <BasketTypeSection
+              type={BasketType.Credit}
+              baskets={baskets}
+              selectedId={selectedBasketId}
+              onSelect={handleSelectBasket}
+              merchantFilter={merchantFilter}
+            />
+          ) : null}
         </TabsContent>
       </Tabs>
     </div>

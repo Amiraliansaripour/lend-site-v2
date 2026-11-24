@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 // * sonner
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
 
 // * i18n
-import { useRouter } from '@/i18n/navigation';
+import { useLocale } from 'next-intl';
 
 // * lucide icons
 import { RefreshCcw } from 'lucide-react';
@@ -29,6 +29,7 @@ import { base64ToDataUrl } from '@/utils/convert';
 
 // * cookies
 import { accessToken } from '@/lib/auth/client/cookies';
+import { setUserInfo } from '@/lib/auth/client/user-info';
 import { getSafeCallbackUrl } from '@/lib/auth/callback-url';
 import { BrandName } from '@/components/brand-text';
 
@@ -43,6 +44,7 @@ const OTP_RESEND_SECONDS = 120;
 export function LoginForm({ className, ...props }: React.ComponentProps<'form'>) {
   const [isOtpStep, setIsOtpStep] = useState<boolean>(false);
   const [phoneNumber, setPhoneNumber] = useState<string>('');
+  const registeredUserIdRef = useRef<string>('');
   const [captchaCredentials, setCaptchaCredentials] = useState<{
     id: string;
     code: string;
@@ -50,7 +52,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
   const [countdown, setCountdown] = useState(OTP_RESEND_SECONDS);
   const [canResend, setCanResend] = useState(false);
 
-  const router = useRouter();
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const callbackUrl = getSafeCallbackUrl(
     searchParams.get('callBackUrl') || searchParams.get('callbackUrl'),
@@ -114,13 +116,14 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
           },
           {
             onSuccess: response => {
-              if (!response.isSuccess) {
+              if (!response?.isSuccess) {
                 refetchCaptcha();
-                toast.error(response.message);
+                toast.error(response?.message || 'خطا در ورود');
                 return;
               }
               setIsOtpStep(true);
               setPhoneNumber(phoneNumber);
+              registeredUserIdRef.current = response.data?.userId || response.data?.id || '';
               setCaptchaCredentials({ id: captchaData.id, code: captchaCode });
               startOtpCountdown();
               toast.success(response.message || 'ورود با موفقیت انجام شد');
@@ -138,11 +141,30 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
           },
           {
             onSuccess: response => {
-              if (!response.isSuccess) return toast.error(response.message);
+              if (!response?.isSuccess || !response.data?.access_token) {
+                return toast.error(response?.message || 'خطا در ورود');
+              }
+
+              const tokenData = {
+                ...response.data,
+                id: response.data.id || registeredUserIdRef.current,
+              };
+
+              if (!tokenData.id) {
+                return toast.error('اطلاعات کاربر ناقص است. لطفا دوباره تلاش کنید.');
+              }
+
               toast.success(response.message || 'ورود با موفقیت انجام شد');
-              accessToken.set(response.data.access_token);
-              localStorage.setItem('USER_INFO', JSON.stringify(response.data));
-              router.push(callbackUrl ?? '/');
+              accessToken.set(tokenData.access_token);
+              setUserInfo(tokenData);
+
+              // Full reload so middleware/server layouts see the new auth cookie.
+              const target = callbackUrl ?? '/';
+              const localized =
+                target === '/'
+                  ? `/${locale}`
+                  : `/${locale}${target.startsWith('/') ? target : `/${target}`}`;
+              window.location.assign(localized);
             },
           },
         );
@@ -187,6 +209,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
 
   const goBackToPhoneStep = () => {
     setIsOtpStep(false);
+    registeredUserIdRef.current = '';
     form.setFieldValue('otp', '');
     startOtpCountdown();
   };

@@ -46,10 +46,14 @@ export const loginByUsername = async (credentials: LoginByUsernameCredentials) =
 };
 
 export const loginByOtp = async (credentials: LoginByOtpCredentials) => {
-  const resp = await api.post<LoginByOtpCredentials, APIResult<LoginByOtpResult>>('/User/Token', {
-    ...credentials,
-    phoneNumber: formatPhoneNumber(credentials.phoneNumber || ''),
-  });
+  const resp = await api.post<LoginByOtpCredentials, APIResult<LoginByOtpResult>>(
+    '/User/Token',
+    {
+      ...credentials,
+      phoneNumber: formatPhoneNumber(credentials.phoneNumber || ''),
+    },
+    { skipAuth: true },
+  );
 
   return resp.data;
 };

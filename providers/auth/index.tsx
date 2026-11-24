@@ -35,7 +35,10 @@ export function AuthProvider() {
     data: maybeUser,
     isError,
     isLoading,
-  } = useQuery({ ...getUserQueryOptions(userId), enabled: pathname !== '/login' });
+  } = useQuery({
+    ...getUserQueryOptions(userId),
+    enabled: pathname !== '/login' && !!userId,
+  });
 
   const setUser = appStore.useSetUser();
   const setAbility = appStore.useSetAbility();

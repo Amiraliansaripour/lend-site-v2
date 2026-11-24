@@ -30,6 +30,11 @@ export const getOrCreateBasket = async (merchantId: string, type: BasketTypeValu
   return unwrap(resp.data);
 };
 
+export const getUserBaskets = async () => {
+  const resp = await api.get<APIResult<Basket[]>>('/Basket/GetUserBaskets');
+  return unwrap(resp.data) ?? [];
+};
+
 export const addBasketItem = async (payload: AddBasketItemPayload) => {
   const body: AddBasketItemRequest = {
     merchantId: payload.merchantId,
