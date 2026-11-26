@@ -53,8 +53,8 @@ export function ShopsFilters({
   };
 
   return (
-    <aside className={cn('w-full max-w-[325px] mb-20', className)}>
-      <div className='rounded-2xl border border-border bg-transparent p-6'>
+    <aside className={cn('w-full min-w-54 mb-20', className)}>
+      <div className='rounded-2xl border border-border min-w-54 bg-transparent p-6'>
         <div className='pb-4'>
           <button
             type='button'
