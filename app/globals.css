@@ -393,6 +393,84 @@ html.dark .landing-atmosphere {
 }
 
 @layer components {
+  .landing-page {
+    background: #f6f8fa;
+    color: #122436;
+  }
+
+  .landing-hero {
+    background-color: #052336;
+  }
+
+  .landing-arrow {
+    display: inline-flex;
+    width: 42px;
+    height: 42px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in oklab, #12354b 18%, transparent);
+    border-radius: 999px;
+    background: white;
+    color: #12354b;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .landing-arrow:hover {
+    border-color: #12354b;
+    background: #12354b;
+    color: white;
+  }
+
+  .landing-collection {
+    position: relative;
+    display: block;
+    min-width: min(82vw, 380px);
+    height: 390px;
+    flex: 0 0 min(82vw, 380px);
+    overflow: hidden;
+    border-radius: 26px;
+    scroll-snap-align: start;
+    background: #dceaf0;
+  }
+
+  .landing-collection-track,
+  .store-featured-track {
+    scrollbar-width: none;
+  }
+
+  .landing-collection-track::-webkit-scrollbar,
+  .store-featured-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .landing-stories {
+    background: #edf3f5;
+  }
+
+  .store-banner {
+    background-color: #06263f;
+  }
+
+  .store-discovery {
+    color: #122436;
+  }
+
+  .store-featured-card {
+    width: min(76vw, 320px);
+  }
+
+  .store-promo-card {
+    background: linear-gradient(120deg, #e7f4f5, #f1f6f7 60%, #e0eef3);
+  }
+
+  .store-promo-strip {
+    border: 1px solid #dce7eb;
+    background: #fff;
+  }
+
   .faq-item {
     animation: faq-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
